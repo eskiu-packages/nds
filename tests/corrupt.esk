@@ -340,6 +340,24 @@ for (it in 0..iterations) {
     free((*void)g);
 }
 
+// a stream of a hundred million empty blocks, which took a second to walk
+*uint8 e = alloc<uint8>(0x80);
+memcpy(e, "STRM", 4);
+memcpy(e + 0x10, "HEAD", 4);
+e[0x18] = 1;
+e[0x1A] = 2;
+e[0x24] = 4;
+e[0x28] = 0x68;
+e[0x2F] = 6;
+e[0x38] = 8;
+e[0x3C] = 4;
+Result<SdatStream, string> empty = sdat_strm(NdsData{data: e, len: 0x80});
+if (empty.ok) {
+    printf("FAIL a stream of empty blocks\n");
+    exit(1);
+}
+free((*void)e);
+
 pal.free();
 tiles.free();
 the_cells.free();

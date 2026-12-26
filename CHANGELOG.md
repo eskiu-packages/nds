@@ -3,6 +3,13 @@
 All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- `sdat_strm` refuses a stream of empty blocks, which it walked for seconds or minutes, and a
+  name in an SDAT takes 255 bytes at most.
+
 ## [0.3.1] - 2026-11-16
 
 ### Changed

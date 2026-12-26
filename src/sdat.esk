@@ -170,7 +170,7 @@ int _sd_names_at(NdsData* d, int64 symb, int64 r, *string* out) {
     for (int64 i = 0; i < n; i++) {
         int64 no = d.u32(symb + r + 4 + i * 4);
         if (no == 0 || symb + no >= d.len) continue;
-        names[i] = d.str(symb + no, d.len);
+        names[i] = d.str(symb + no, 255);
     }
     *out = names;
     return (int)n;
@@ -282,7 +282,7 @@ void _sd_ssar_names(Sdat* s, int64 symb) {
     for (int64 i = 0; i < n; i++) {
         int64 no = d.u32(symb + r + 4 + i * 8);
         int64 sub = d.u32(symb + r + 8 + i * 8);
-        if (no != 0 && symb + no < d.len) s.ssar_names[i] = d.str(symb + no, d.len);
+        if (no != 0 && symb + no < d.len) s.ssar_names[i] = d.str(symb + no, 255);
         s.nssar_entry_names[i] = _sd_names_at(d, symb, sub, &s.ssar_entry_names[i]);
     }
 }
@@ -540,6 +540,7 @@ Result<SdatStream, string> sdat_strm(NdsData f) {
     int64 most_last = kind == 0 ? lastlen : (kind == 1 ? lastlen / 2 : (lastlen > 4 ? (lastlen - 4) * 2 : (int64)0));
     if (bsamples > most) bsamples = most;
     if (lastsamples > most_last) lastsamples = most_last;
+    if (full > 0 && bsamples == 0) return Err<SdatStream, string>("sdat: STRM blocks without samples");
     int64 per = full * bsamples + lastsamples;
     if (nsamples < per) per = nsamples;
     let s: SdatStream;
