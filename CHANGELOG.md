@@ -5,12 +5,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-25
+
 ### Fixed
 
 - `sdat_strm` refuses a stream of empty blocks, which it walked for seconds or minutes, and a
   name in an SDAT takes 255 bytes at most.
 
-## [0.3.1] - 2026-11-16
+## [0.3.1]
 
 ### Changed
 
@@ -59,7 +61,7 @@ All notable changes to this package are documented here. The format follows
 - Tests: a synthetic sequence of five and six voice chords (`SEQ_CHORD` in
   `test.sdat`, rendered by the engine), checked whole and in blocks of 1 to 9 frames.
 
-## [0.2.0] - 2026-11-07
+## [0.2.0]
 
 ### Added
 
