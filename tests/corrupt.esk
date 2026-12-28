@@ -358,6 +358,15 @@ if (empty.ok) {
 }
 free((*void)e);
 
+// a matrix with numbers no model has: its inverse ends, as the identity
+NdsMat huge = nds_mat_identity();
+for (i in 0..3) huge.m[i * 5] = 1e200;
+NdsMat back = nds_mat_inverse(&huge);
+if (back.m[0] != 1.0 || back.m[12] != 0.0) {
+    printf("FAIL the inverse of a huge matrix\n");
+    exit(1);
+}
+
 pal.free();
 tiles.free();
 the_cells.free();

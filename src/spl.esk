@@ -428,6 +428,11 @@ Result<NdsSpl, string> spl_read(*uint8 data, int64 len) {
         NdsSplTexture* t = &s.tex[i];
         int64 pp = d.u32(o + 4);
         t.format = _bits(pp, 0, 4);
+        // The DS's textures are 1024 at most.
+        if (_bits(pp, 4, 4) > 7 || _bits(pp, 8, 4) > 7) {
+            s.free();
+            return Err<NdsSpl, string>("spl: bad texture size");
+        }
         t.width = 8 << _bits(pp, 4, 4);
         t.height = 8 << _bits(pp, 8, 4);
         t.repeat_s = ((pp >> 12) & 1) != 0;

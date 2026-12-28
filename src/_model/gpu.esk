@@ -69,18 +69,20 @@ NdsMat nds_mat_trs(double* t, double* r, double* s) {
 }
 
 // The inverse of an affine matrix (bottom row 0 0 0 1). A singular one is nudged by
-// tiny amounts until it can be inverted, so the result is always finite.
+// tiny amounts until it can be inverted, so the result is always finite; the identity for
+// one with numbers too large to invert.
 NdsMat nds_mat_inverse(NdsMat* a) {
     NdsMat x = *a;
     double[5] eps = {0.000012, -0.000017, 0.000006, -0.000008, 0.00001};
     int k = 0;
-    while (true) {
+    while (k < 64) {
         double* m = &x.m[0];
         double c00 = m[5] * m[10] - m[9] * m[6];
         double c01 = m[9] * m[2] - m[1] * m[10];
         double c02 = m[1] * m[6] - m[5] * m[2];
         double det = m[0] * c00 + m[4] * c01 + m[8] * c02;
-        if (det != 0.0 && det == det) {
+        // Neither NaN nor infinite.
+        if (det != 0.0 && det - det == 0.0) {
             let r: NdsMat;
             double id = 1.0 / det;
             r.m[0] = c00 * id;
@@ -104,7 +106,7 @@ NdsMat nds_mat_inverse(NdsMat* a) {
         x.m[8 + (k + 2) % 3] += eps[(k + 2) % 5];
         k++;
     }
-    return x;
+    return nds_mat_identity();
 }
 
 // The 3x3 matrix of a "pivot" rotation: one axis is +-1 and the other two hold a, b and

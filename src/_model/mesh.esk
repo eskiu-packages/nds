@@ -87,9 +87,15 @@ void NdsMesh_bounds(NdsMesh* self, float* lo, float* hi) {
 // A symbolic matrix is a weighted sum of chains of factors; a chain is a node of a trie
 // whose edges are factors. Factor f < 256 is node f, 256 + i inverse bind i, and
 // 0x10000 + k constant k (a scale, or an unwritten stack slot).
+// The longest chain of matrices and the most terms one blend may have: far over what a
+// model needs, and under what fills the stack or the memory.
+const int kMeshChain = 256;
+const int kMeshTerms = 4096;
+
 struct _SymNode {
     int parent;
     int factor;
+    int depth;
 }
 
 struct _SymTerm {
@@ -111,6 +117,7 @@ struct _MeshBuild {
     List<NdsMat> consts;
     List<int> vmat;
     int cur;
+    bool deep;
     int[32] stack;
     NdsMat num;
     NdsMat[32] nstack;
@@ -127,7 +134,9 @@ int _trie_child(_MeshBuild* b, int chain, int factor) {
     for (i in 0..b.trie.size) {
         if (b.trie.data[i].parent == chain && b.trie.data[i].factor == factor) return i;
     }
-    b.trie.push(_SymNode{parent: chain, factor: factor});
+    int depth = b.trie.data[chain].depth + 1;
+    if (depth > kMeshChain) b.deep = true;
+    b.trie.push(_SymNode{parent: chain, factor: factor, depth: depth});
     return b.trie.size - 1;
 }
 
@@ -519,7 +528,8 @@ Result<NdsMesh, string> NdsModel_mesh(NdsModel* self) {
     b.mats.init(256);
     b.consts.init(16);
     b.vmat.init(256);
-    b.trie.push(_SymNode{parent: -1, factor: -1});
+    b.deep = false;
+    b.trie.push(_SymNode{parent: -1, factor: -1, depth: 0});
     b.cur = _sym_new(&b);
     _sym_term(&b, b.cur, (float)1.0, 0);
     b.num = nds_mat_identity();
@@ -532,6 +542,10 @@ Result<NdsMesh, string> NdsModel_mesh(NdsModel* self) {
     int64 o = 0;
     string bad = null;
     while (o < rc.len && bad == null) {
+        if (b.deep) {
+            bad = "nsbmd: the nodes nest too deep";
+            break;
+        }
         int op = rc.u8(o);
         o++;
         if (op == 0x01) break;
@@ -551,6 +565,10 @@ Result<NdsMesh, string> NdsModel_mesh(NdsModel* self) {
                     break;
                 }
                 _SymMat src = b.mats.data[_sym_slot(&b, sp)];
+                if (b.mats.data[mm].count + src.count > kMeshTerms) {
+                    bad = "nsbmd: a skinning blend has too many terms";
+                    break;
+                }
                 for (i in 0..src.count) {
                     _SymTerm st = b.terms.data[src.first + i];
                     _sym_term(&b, mm, st.w * w, _trie_child(&b, st.chain, 256 + ib));
@@ -629,6 +647,7 @@ Result<NdsMesh, string> NdsModel_mesh(NdsModel* self) {
             out.prims.push(pr);
         }
     }
+    if (bad == null && b.deep) bad = "nsbmd: the nodes nest too deep";
     if (bad == null) _mesh_weights(&b);
     b.trie.free();
     b.terms.free();

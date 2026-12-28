@@ -1451,7 +1451,8 @@ NdsMat nds_mat_inverse(NdsMat* a)
 ```
 
 The inverse of an affine matrix (bottom row 0 0 0 1). A singular one is nudged by
-tiny amounts until it can be inverted, so the result is always finite.
+tiny amounts until it can be inverted, so the result is always finite; the identity for
+one with numbers too large to invert.
 
 ### nds_pivot_matrix
 
@@ -1598,6 +1599,19 @@ void NdsMesh_bounds(NdsMesh* self, float* lo, float* hi)
 ```
 
 The model-space bounds of the mesh's vertices into lo and hi (zero when it has none).
+
+### kMeshChain, kMeshTerms
+
+```eskiu
+const int kMeshChain = 256;
+const int kMeshTerms = 4096;
+```
+
+A symbolic matrix is a weighted sum of chains of factors; a chain is a node of a trie
+whose edges are factors. Factor f < 256 is node f, 256 + i inverse bind i, and
+0x10000 + k constant k (a scale, or an unwritten stack slot).
+The longest chain of matrices and the most terms one blend may have: far over what a
+model needs, and under what fills the stack or the memory.
 
 ### NdsModel_mesh
 
