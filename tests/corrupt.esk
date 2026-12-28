@@ -373,4 +373,23 @@ the_cells.free();
 free((*void)cd.data);
 free((*void)pd.data);
 free((*void)td.data);
+
+// 20000 messages that are the same 40000 characters: refused, not a gigabyte of text
+int64 text_len = 4 + 20000 * 8 + 80000;
+*uint8 same = alloc<uint8>(text_len);
+same[0] = (uint8)(20000 & 255);
+same[1] = (uint8)(20000 >> 8);
+for (i in 0..20000) {
+    *uint8 at = same + 4 + (int64)i * 8;
+    int start = 4 + 20000 * 8;
+    // the key of a seed of 0 is 0: offset and length as they are
+    for (k in 0..4) at[k] = (uint8)((start >> (k * 8)) & 255);
+    for (k in 0..4) at[4 + k] = (uint8)((40000 >> (k * 8)) & 255);
+}
+Result<NdsText, string> shared = gen4_text_read(same, text_len, null);
+if (shared.ok || strcmp(shared.error, "text: messages share their data") != 0) {
+    printf("FAIL messages sharing their data\n");
+    exit(1);
+}
+free((*void)same);
 printf("corrupt: ok\n");

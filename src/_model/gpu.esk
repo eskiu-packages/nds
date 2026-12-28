@@ -363,11 +363,15 @@ Result<NdsModel, string> nsbmd_open(*uint8 data, int64 len, int index) {
     if (!npc.ok) return _nsbmd_fail(&m, npc.error);
     m.npieces = npc.value;
     m.pieces = alloc<NdsData>((int64)m.npieces + 1);
+    int64 copied = 0;
     for (i in 0..m.npieces) {
         int64 p = pieces + d.u32(e[i].data);
         m.pieces[i] = _nds_copy(d, p + d.u32(p + 8), d.u32(p + 12));
+        copied += m.pieces[i].len;
+        if (copied > d.len * 4) break;
     }
     _nds_dict_free(e, m.npieces);
+    if (copied > d.len * 4) return _nsbmd_fail(&m, "nsbmd: pieces share their data");
     // render commands, up to the end command
     int64 o = render;
     string bad = null;

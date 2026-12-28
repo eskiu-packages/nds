@@ -289,6 +289,10 @@ NdsText _txt_new(int gen, int64 n) {
     return t;
 }
 
+// The most characters a file of `len` bytes gives: messages may share some of their data, but a
+// small file whose entries all name one long message would fill the memory.
+int64 _txt_most(int64 len) { return len * 4 + 65536; }
+
 // A Gen 4 message file, its characters through `map` (null: every character
 // is left as an unknown code).
 Result<NdsText, string> gen4_text_read(*uint8 data, int64 len, *NdsCharmap map) {
@@ -303,15 +307,18 @@ Result<NdsText, string> gen4_text_read(*uint8 data, int64 len, *NdsCharmap map) 
     t.entries = n;
     *int w = null;
     int64 wcap = 0;
+    int64 read = 0;
+    const int64 most = _txt_most(len);
     for (i in 0..n) {
         int64 k = ((int64)seed * 0x2FD * (int64)(i + 1)) & 0xFFFF;
         int64 k32 = k | (k << 16);
         int64 off = d.u32(4 + (int64)i * 8) ^ k32;
         int64 size = d.u32(8 + (int64)i * 8) ^ k32;
-        if (!d.has(off, size * 2)) {
+        read += size;
+        if (!d.has(off, size * 2) || read > most) {
             if (w != null) free((*void)w);
             NdsText_free(&t);
-            return Err<NdsText, string>("text: message out of range");
+            return Err<NdsText, string>(read > most ? "text: messages share their data" : "text: message out of range");
         }
         if (size + 1 > wcap) {
             if (w != null) free((*void)w);
@@ -342,6 +349,8 @@ Result<NdsText, string> gen5_text_read(*uint8 data, int64 len) {
     t.entries = ne;
     *int w = null;
     int64 wcap = 0;
+    int64 read = 0;
+    const int64 most = _txt_most(len);
     for (b in 0..nb) {
         int64 bo = d.u32(12 + (int64)b * 4);
         if (!d.has(bo, 4 + (int64)ne * 8)) {
@@ -352,10 +361,11 @@ Result<NdsText, string> gen5_text_read(*uint8 data, int64 len) {
         for (e in 0..ne) {
             int64 off = bo + d.u32(bo + 4 + (int64)e * 8);
             int64 n = d.u16(bo + 8 + (int64)e * 8);
-            if (!d.has(off, n * 2)) {
+            read += n;
+            if (!d.has(off, n * 2) || read > most) {
                 if (w != null) free((*void)w);
                 NdsText_free(&t);
-                return Err<NdsText, string>("text: message out of range");
+                return Err<NdsText, string>(read > most ? "text: messages share their data" : "text: message out of range");
             }
             if (n + 1 > wcap) {
                 if (w != null) free((*void)w);

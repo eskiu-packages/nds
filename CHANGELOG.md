@@ -9,7 +9,8 @@ All notable changes to this package are documented here. The format follows
 
 - A corrupt model or particle file no longer fills the memory or the stack, or never ends: `mesh()`
   refuses blends of over 4096 terms and nodes nested over 256 deep, `nds_mat_inverse` always ends,
-  and `spl_read` refuses textures over 1024 pixels.
+  and `spl_read` refuses textures over 1024 pixels. Text and model files whose records all point
+  at the same data are errors.
 
 ## [0.3.2] - 2026-12-25
 
