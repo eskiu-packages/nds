@@ -757,12 +757,23 @@ void NdsSpl_json(NdsSpl* self, string name, String* out) {
         if (i > 0) out.push(',');
         _spl_resource_json(&self.res[i], out);
     }
+    String safe;
+    defer safe.free();
+    for (int64 i = 0; name[i] != 0; i++) {
+        uint8 c = (uint8)name[i];
+        if (c < 32) {
+            safe.appendf("\\u%04x", (int)c);
+            continue;
+        }
+        if (c == (uint8)'"' || c == (uint8)'\\') safe.push('\\');
+        safe.push(name[i]);
+    }
     out.append("],\"textures\":[");
     for (i in 0..self.ntex) {
         NdsSplTexture* t = &self.tex[i];
         if (i > 0) out.push(',');
         out.appendf("{\"dsFormat\":%d,\"flipS\":%s,\"flipT\":%s,\"height\":%d,\"image\":\"%s_%d.png\",\"repeatS\":%s,\"repeatT\":%s,\"width\":%d}",
-            t.format, t.flip_s ? "true" : "false", t.flip_t ? "true" : "false", t.height, name, i,
+            t.format, t.flip_s ? "true" : "false", t.flip_t ? "true" : "false", t.height, safe.len == 0 ? "" : safe.cstr(), i,
             t.repeat_s ? "true" : "false", t.repeat_t ? "true" : "false", t.width);
     }
     out.append("]}");

@@ -161,7 +161,7 @@ Result<NdsCharmap, string> nds_charmap_read(*uint8 data, int64 len) {
 }
 
 // Reads a character table file (as nds_charmap_read) from path; Err when the file cannot
-// be read or a line is malformed.
+// be read or has no line of the format.
 Result<NdsCharmap, string> nds_charmap_load(string path) {
     NdsData d = nds_read_file(path)?;
     Result<NdsCharmap, string> r = nds_charmap_read(d.data, d.len);

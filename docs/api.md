@@ -2887,7 +2887,7 @@ Result<NdsCharmap, string> nds_charmap_load(string path)
 ```
 
 Reads a character table file (as nds_charmap_read) from path; Err when the file cannot
-be read or a line is malformed.
+be read or has no line of the format.
 
 ### NdsText_free
 

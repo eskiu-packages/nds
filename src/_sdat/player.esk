@@ -453,6 +453,11 @@ void _sd_tick(SdatPlayer* p) {
             guard++;
             _sd_step(p, t);
         }
+        // A track that runs this long without a rest never rests.
+        if (guard == 10000) {
+            p.tracks.data[t].ended = true;
+            _sd_release_track(p, t);
+        }
     }
     bool all = true;
     for (t in 0..p.tracks.size) {
