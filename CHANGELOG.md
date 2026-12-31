@@ -5,6 +5,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 This version breaks code and files that use the particle reader, the names of the text
 commands or the level of the synthesizer. The other modules are unchanged. The old names of
 `<nds/spl>` leave without a version that marks them as deprecated first, an exception to
@@ -89,7 +91,7 @@ the stability rules.
 - A corrupt sequence whose track never rests no longer takes minutes to play: the track ends.
 - `NdsSpl_json` escapes the name it is given.
 
-## [0.3.2] - 2026-12-25
+## [0.3.2]
 
 ### Fixed
 
