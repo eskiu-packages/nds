@@ -142,6 +142,17 @@ Result<int, string> run() {
     check(same, "render_f32 and render agree");
     free((*void)f);
     free((*void)q);
+    // the driver's tables, by their sums over every value (docs/checks.md)
+    int levels = 0;
+    int attacks = 0;
+    int falls = 0;
+    for (v in 0..128) {
+        if (v > 0) levels += pf.db[v];
+        attacks += _sd_attack_rate(v);
+        falls += _sd_fall_rate(v);
+    }
+    check(levels == -21361 && attacks == 23343 && falls == 121108, "the driver's tables");
+    check(pf.db[1] == -722 && pf.db[64] == -119 && pf.db[127] == 0, "volumes");
     pf.free();
     pi.free();
 

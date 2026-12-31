@@ -309,8 +309,10 @@ void _sd_mix_noise(_SdVoice* v, *float acc, int64 m) {
     v.noise = noise;
 }
 
-// Renders up to n frames (stereo pairs) into out as floats in -1..1, left
-// first. Returns how many it wrote: fewer than n once the sequence ends.
+// Renders up to n frames (stereo pairs) into out as floats, left first. One voice at
+// full volume on one side reaches 1, as on the DS, so a loud mix goes past -1..1: lower
+// it or limit it before it reaches a device (SdatPlayer_render clips it, as the DS does).
+// Returns how many it wrote: fewer than n once the sequence ends.
 // Any block size gives the same output.
 int64 SdatPlayer_render_f32(SdatPlayer* self, *float out, int64 n) {
     SdatPlayer* p = self;
@@ -363,18 +365,12 @@ int64 SdatPlayer_render_f32(SdatPlayer* self, *float out, int64 n) {
                 k += c;
             }
         }
-        for (int64 j = 0; j < m * 2; j++) {
-            float o = acc[j] * _SD_HALF;
-            if (o < _SD_MINUS_ONE) o = _SD_MINUS_ONE;
-            if (o > _SD_ONE) o = _SD_ONE;
-            acc[j] = o;
-        }
         i += m;
     }
     return i;
 }
 
-// The same as 16-bit samples (each float times 32767, truncated).
+// The same as 16-bit samples (each float times 32767, truncated and clipped).
 int64 SdatPlayer_render(SdatPlayer* self, *int16 out, int64 n) {
     float[1024] buf;
     int64 done = 0;
@@ -382,7 +378,12 @@ int64 SdatPlayer_render(SdatPlayer* self, *int16 out, int64 n) {
         int64 want = n - done;
         if (want > 512) want = 512;
         int64 got = SdatPlayer_render_f32(self, &buf[0], want);
-        for (int64 k = 0; k < got * 2; k++) out[done * 2 + k] = (int16)(buf[k] * _SD_32767);
+        for (int64 k = 0; k < got * 2; k++) {
+            float s = buf[k] * _SD_32767;
+            if (s < _SD_MINUS_32768) s = _SD_MINUS_32768;
+            if (s > _SD_32767) s = _SD_32767;
+            out[done * 2 + k] = (int16)s;
+        }
         done += got;
         if (got < want) break;
     }

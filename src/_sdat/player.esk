@@ -519,15 +519,15 @@ void _sd_frame(SdatPlayer* p) {
             }
         } else if (v.env == _SD_RELEASE) {
             v.ampl -= v.release;
-            if (v.ampl <= _SD_AMPL_MIN) continue;
         }
         _SdTrack* tr = &p.tracks.data[v.track];
         int lfo = 0;
         if (tr.mod_depth > 0 && tr.mod_count >= tr.mod_delay) lfo = p.sine[(tr.mod_phase >> 8) & 127] * tr.mod_range * tr.mod_depth;
         int db = base_db + _sd_scale_db(p, tr.vol) + _sd_scale_db(p, tr.expr) + _sd_scale_db(p, v.vel) + (v.ampl >> 7);
+        if (v.env == _SD_RELEASE && db <= _SD_SILENCE) continue;
         if (tr.mod_type == 1) db += (int)((int64)lfo * 60 >> 14);
         float amp = (float)0.0;
-        if (db > -723) amp = _sd_exp10((float)db / _SD_200);
+        if (db > _SD_SILENCE) amp = _sd_exp10((float)db / _SD_200);
         int pn = tr.pan + v.zone.pan - 64 + p.pan + (tr.mod_type == 2 ? lfo >> 8 : 0);
         if (pn < 0) pn = 0;
         if (pn > 127) pn = 127;
@@ -539,10 +539,9 @@ void _sd_frame(SdatPlayer* p) {
         double ratio = exp2((double)pitch / 768.0);
         if (v.zone.wave == _SD_PCM) {
             v.step = p.bank.samples.data[v.zone.sample].rate * ratio / 48000.0;
-        } else if (v.zone.wave == _SD_PSG) {
-            v.step = _sd_note_freq((double)v.zone.root) * ratio * 8.0 / 48000.0;
         } else {
-            v.step = _sd_note_freq((double)v.zone.root) * ratio * 32.0 / 48000.0;
+            // the square wave and the noise share a sample rate: 8 samples a cycle of the note
+            v.step = _sd_note_freq((double)v.zone.root) * ratio * 8.0 / 48000.0;
         }
         if (kept != k) p.voices[kept] = p.voices[k];
         kept++;
@@ -550,10 +549,9 @@ void _sd_frame(SdatPlayer* p) {
     p.nvoices = kept;
 }
 
-const float _SD_HALF = 0.5;
-const float _SD_PSG_HI = 0.6;
-const float _SD_PSG_LO = -0.6;
+const float _SD_PSG_HI = 1.0;
+const float _SD_PSG_LO = -1.0;
 const float _SD_ZERO = 0.0;
 const float _SD_32768 = 32768.0;
 const float _SD_32767 = 32767.0;
-const float _SD_MINUS_ONE = -1.0;
+const float _SD_MINUS_32768 = -32768.0;

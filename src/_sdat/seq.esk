@@ -134,6 +134,9 @@ Result<_SdBank, string> _sd_load_bank(Sdat* sdat, _SdBankInfo info) {
 
 // ---- driver tables ----
 
+// The tables were read from the sound program of the games' ROMs (docs/checks.md).
+
+// The attack's factor, over 256: lower is faster.
 int _sd_attack_rate(int a) {
     if (a > 127) a = 127;
     if (a >= 0x6D) {
@@ -143,6 +146,7 @@ int _sd_attack_rate(int a) {
     return 0xFF - a;
 }
 
+// What decay and release take from the level each driver frame, in 1/128 of 0.1 dB.
 int _sd_fall_rate(int f) {
     if (f > 127) f = 127;
     if (f == 0x7F) return 0xFFFF;
@@ -215,7 +219,7 @@ struct _SdTrack {
 }
 
 // A sequence being played. pitch (1/64 semitone) and pan (-127..127, added
-// to each track's) are the player's settings, as NNS_SndPlayerSet*;
+// to each track's) are the settings of whoever plays it;
 // mod_depth and mod_speed, when 0 or more, replace every track's LFO.
 struct SdatPlayer {
     *uint8 seq;
@@ -297,7 +301,11 @@ Result<SdatPlayer, string> _sd_player(Sdat* sdat, NdsData f, int64 start, int ba
     p.mod_depth = -1;
     p.mod_speed = -1;
     p.db[0] = -32768;
-    for (k in 1..128) p.db[k] = (int)round(200.0 * log10((double)k / 127.0));
+    for (k in 1..128) {
+        int v = (int)round(400.0 * log10((double)k / 127.0));
+        // the quietest step still sounds
+        p.db[k] = v > _SD_SILENCE ? v : _SD_SILENCE + 1;
+    }
     for (k in 0..128) p.sine[k] = (int)round(127.0 * sin(6.283185307179586 * (double)k / 128.0));
     int loops = looping ? -1 : 0;
     p.tracks.init(16);

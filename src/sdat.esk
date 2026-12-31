@@ -19,8 +19,8 @@
 //   frame adds the tempo to an accumulator and runs one sequence tick for
 //   every 240, then updates the envelope, volume, pitch and pan of each voice.
 // - Volumes are in tenths of a dB: master, sequence, track, expression,
-//   velocity and envelope are added (20 log10(x / 127)) and turned linear
-//   when mixing.
+//   velocity and envelope are added (40 log10(x / 127)) and turned linear
+//   when mixing. One voice at full volume on one side fills the output.
 // - ADSR envelopes use the driver's attack and fall rate tables.
 // - Pitch is in 1/64 semitone: note minus the instrument's root, pitch bend
 //   times its range / 2, and the modulation LFO.
@@ -52,6 +52,9 @@ extern float powf(float x, float y);
 
 // The sample rate the sequence renderer writes, in Hz.
 const int SDAT_RATE = 48000;
+// The sum of volumes where a voice goes silent, in tenths of a dB, and the same as an
+// envelope level.
+const int _SD_SILENCE = -723;
 const int _SD_AMPL_MIN = -92544;
 const int _SD_MAX_VOICES = 32;
 const int _SD_MAX_TRACKS = 256;
