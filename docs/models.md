@@ -93,14 +93,14 @@ at scale 1 (above).
 ## Particles
 
 `spl_read` reads an SPL archive (" APS", version "12_1", the only one in the three games
-checked): each resource's emitter record, its optional scale, color, alpha and texture
-animations, child particles and fields (gravity, random, magnet, spin, collision,
-convergence), and the textures with their palettes. Values stay as stored (see the
+checked): each resource's emitter record, its optional scale, color, opacity and texture
+changes, child particles and forces (constant push, random push, pull, orbit, floor,
+approach), and the textures with their palettes. Values stay as stored (see the
 module comment). Nothing is simulated.
 
 `NdsSpl_json` writes the open particle format of the Tallgrass engine
-(`"format": "tallgrass-spl-1"`): keys sorted, a zero or false value left out, as the
-engine's converter writes it. `NdsSpl_write_json` adds each texture as `NAME_<i>.png`,
+(`"format": "tallgrass-spl-2"`): keys sorted, a zero or false value left out, as the
+engine's converter writes it. The structs have the same names in snake case. `NdsSpl_write_json` adds each texture as `NAME_<i>.png`,
 with 5-bit channels widened by repeating their bits, as the engine does.
 
 ## Limits
@@ -113,5 +113,5 @@ with 5-bit channels widened by repeating their bits, as the engine does.
   an animated texture scale, and the rotation's direction is unverified.
 - The DS lights vertices with normals; the glTF materials are unlit and a vertex color
   is reset to white where a normal is given, as apicula does.
-- SPL fields and flags that no file of the three games sets keep the bit widths seen;
-  an emitter shape above 8 is named `hemisphereVolume` without a file to confirm it.
+- `spl_read` refuses an SPL archive with an option (a shape, an axis) that has no known
+  meaning. Every archive of the three games reads.

@@ -37,8 +37,8 @@ newer readers: a cell's affine objects are drawn without their own rotation (a f
 rotation and scale turn the whole cell); a multi-cell frame of an NMAR moves the
 multi-cell but its rotation and scale are not applied; the NMCR play flags are read but
 not acted on (`NdsMultiCells_draw` plays every node from the tick it is given); text
-control codes have names only for the Gen 4 commands the pret table names (others are
-written `{CMD_XXXX ...}`); the font glyphs Gen 5 keeps in Unicode's enclosed
+control codes have names only for the Gen 4 commands whose effect is known (others are
+written `{orden:HHHH:...}`); the font glyphs Gen 5 keeps in Unicode's enclosed
 alphanumerics block (the PK and MN glyphs at U+2486 and U+2487, for example) come out as
 those code points; and SSAR playback was checked on synthetic files only, as no game at
 hand has a sequence archive (see below).

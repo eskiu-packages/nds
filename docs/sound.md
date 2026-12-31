@@ -18,7 +18,9 @@ Result<int, string> run() {
 ```
 
 For a player, `SdatPlayer_open(&s, index, looping)` and `p.render(out, frames)` fill a
-buffer at a time (`render_f32` gives floats). Sound effects stored in a sequence archive
+buffer at a time. `render_f32` gives floats that are not clipped: one voice at full volume on
+one side already reaches 1, as on the DS, so a loud mix goes past it. Lower it or limit it
+before it reaches a device; `render` clips it, as the DS does. Sound effects stored in a sequence archive
 play the same way: `SdatPlayer_open_ssar(&s, archive, entry, looping)` starts at the
 entry's offset in the archive's shared bytecode with its own bank and volume
 (`s.ssar_entry(archive, entry)` gives the record, `s.ssar_find` and
@@ -29,7 +31,7 @@ are the player's settings, `set_volume` its volume. `s.wave(archive, index)` dec
 wave (a cry is wave 0 of its archive) to 16-bit PCM.
 
 The synthesizer models the driver: a 192 Hz frame clock with a tempo accumulator,
-volumes summed in tenths of a dB, the driver's ADSR rate tables, pitch in 1/64 semitone
+volumes summed in tenths of a dB, the driver's volume and ADSR rate tables, pitch in 1/64 semitone
 with bend and LFO, PCM8, PCM16 and IMA-ADPCM samples with loops, PSG square waves and
 noise, 32 voices with stealing. It mixes a span of samples at a time (up to the next
 driver frame, where no setting changes), voice by voice, four PCM voices to a loop, and

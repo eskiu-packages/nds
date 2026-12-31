@@ -19,8 +19,8 @@ On the ROMs and sound archives of three DS games:
   drawn with the nearest cells of its NARC, and Black 2's 3,181 NMCRs read
   (`tools/compare_anims.py`; Tallgrass has no NMCR reader to compare with);
 - every message of Platinum (46,053), HeartGold (49,984) and Black 2 (80,095 in its two
-  message NARCs) identical to Tallgrass's `text4.py` and `text5.py`, which stop a Gen 4
-  message at its first control code and leave Gen 5 control codes out
+  message NARCs) identical to Tallgrass's `text4.py` and `text5.py`, control codes and
+  their arguments included, with the characters and command names of its `charset4.py`
   (`tools/compare_text.py`);
 - Black 2's stream (PCM16 stereo, 112 s) decoded to its channels' samples exactly
   (`tools/sdat_check.esk`). None of the three games has a sequence archive, and the
@@ -74,14 +74,23 @@ On an Apple M-series Mac, 60 s of each battle theme, best of 5:
 
 Before the synthesizer mixed a span at a time (0.2.0), the same runs took 27.5, 26.7 and
 23.4 ns a frame. After the change all 3775 sequences of the three SDATs rendered for 10 s
-are still identical to the engine's (`tools/compare_sdat.py`).
+were still identical to the engine's (`tools/compare_sdat.py`).
 
 ## Sources
 
 The cell animation, sequence archive, stream and text readers follow these public
 descriptions; the 3D animation and particle readers follow apicula's source or the
-games' files, as each entry says. The Tallgrass tools and engine were only run, never
-read.
+games' files, as each entry says. The synthesizer, the names of the text commands and the
+particle format come from Tallgrass, whose own sources are the ROMs and GBATEK.
+
+- **Sound driver:** the tables of volume, attack, decay and release were read from the
+  ARM7 program of HeartGold and Platinum: the attack's factor is 255 - v, or a table of 19
+  bytes from v = 109; decay and release take 2v + 1 below 50 and 1E00h / (126 - v) up to
+  125; the volume table is 400 log10(v / 127) in tenths of a dB, for sustain, velocity and
+  every volume of a track, and a voice goes silent at -723. The square waves and the noise
+  follow GBATEK (problemkaputt.de), "DS Sound Notes": eight duty cycles of eight samples at
+  +7FFFh and -7FFFh, the 15-bit noise register, one sample rate for both, and a mix where
+  one channel at full volume on one side fills the output.
 
 - **NANR, NMAR, NMCR:** the DS Pokémon Hacking documentation, "NANR", "ABNK section",
   "NMCR" and "MCBK section" (ds-pokemon-hacking.github.io, Nitro graphics 2D). Checked on
@@ -99,9 +108,8 @@ read.
   formats/msg.php): the table and string keys and the 9-bit form. Two points were found
   on the games' files: a 9-bit message packs 15 bits per word (the description implies
   16), and a control code is 0xFFFE, its command, its argument count and the arguments.
-  Character table: checked with pret's `charmap.txt` (github.com/pret/pokeheartgold,
-  `tools/msgenc/charmap.txt`, version 2021.08.17), loaded at run time and not shipped;
-  the Gen 4 games share one character set.
+  What each command does was read by Tallgrass in the ARM9 program of Platinum and
+  HeartGold; the names are its own. The Gen 4 games share one character set.
 - **NSBMD nodes, materials and render commands, BCA, BTP:** apicula's source
   (github.com/scurest/apicula, 0BSD), read as a description of the layouts. Found on
   the games' files and done differently here: a curve's end frame has 13 bits, a curve
@@ -116,9 +124,8 @@ read.
   texture.
 - **SPL:** no public description was found. The layout was worked out from the 2,062
   archives of the three games: the size of each resource gives the size of each optional
-  block, and the values of the Tallgrass engine's JSON (its open format, run as a black
-  box on the same files) were matched with the record's bytes and bits. Its source was
-  not read.
+  block, and the values of the Tallgrass engine's JSON on the same files were matched with
+  the record's bytes and bits. Names, options and format are the Tallgrass engine's.
 - **Gen 5 text:** Project Pokémon's RawDB, Black "msg" format (projectpokemon.org/rawdb/
   black/formats/msg.php): blocks, entries and the decryption from the end with a key
   turned 3 bits per character, characters as Unicode, 0xFFFE as a line break and 0xF000

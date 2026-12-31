@@ -1959,8 +1959,8 @@ which models the DS driver:
   frame adds the tempo to an accumulator and runs one sequence tick for
   every 240, then updates the envelope, volume, pitch and pan of each voice.
 - Volumes are in tenths of a dB: master, sequence, track, expression,
-  velocity and envelope are added (20 log10(x / 127)) and turned linear
-  when mixing.
+  velocity and envelope are added (40 log10(x / 127)) and turned linear
+  when mixing. One voice at full volume on one side fills the output.
 - ADSR envelopes use the driver's attack and fall rate tables.
 - Pitch is in 1/64 semitone: note minus the instrument's root, pitch bend
   times its range / 2, and the modulation LFO.
@@ -2241,7 +2241,7 @@ struct SdatPlayer {
 ```
 
 A sequence being played. pitch (1/64 semitone) and pan (-127..127, added
-to each track's) are the player's settings, as NNS_SndPlayerSet*;
+to each track's) are the settings of whoever plays it;
 mod_depth and mod_speed, when 0 or more, replace every track's LFO.
 
 ### SdatPlayer_open
@@ -2373,8 +2373,10 @@ The player's volume, 0..127 (on the same dB scale as the sequence's).
 int64 SdatPlayer_render_f32(SdatPlayer* self, *float out, int64 n)
 ```
 
-Renders up to n frames (stereo pairs) into out as floats in -1..1, left
-first. Returns how many it wrote: fewer than n once the sequence ends.
+Renders up to n frames (stereo pairs) into out as floats, left first. One voice at
+full volume on one side reaches 1, as on the DS, so a loud mix goes past -1..1: lower
+it or limit it before it reaches a device (SdatPlayer_render clips it, as the DS does).
+Returns how many it wrote: fewer than n once the sequence ends.
 Any block size gives the same output.
 
 ### SdatPlayer_render
@@ -2383,7 +2385,7 @@ Any block size gives the same output.
 int64 SdatPlayer_render(SdatPlayer* self, *int16 out, int64 n)
 ```
 
-The same as 16-bit samples (each float times 32767, truncated).
+The same as 16-bit samples (each float times 32767, truncated and clipped).
 
 ### Sdat_render
 
@@ -2415,7 +2417,7 @@ into out, 48 kHz stereo. Returns the frame count.
 ## `<nds/spl>`
 
 SPL particle archives (.spa files, " APS" version "12_1"): the
-emitters with their animations, child particles and fields, and their
+emitters with their changes over time, child particles and forces, and their
 textures, read without simulating anything.
 
 ```eskiu
@@ -2423,241 +2425,337 @@ NdsSpl s = spl_read(data, len)?;
 defer s.free();
 for (i in 0..s.nres) {
     NdsSplResource* r = &s.res[i];
-    printf("%d particles of %d frames\n", r.e.gen_count, r.e.particle_life);
+    printf("%d particles of %d frames\n", r.particles_per_burst, r.particle_life);
 }
 NdsImage img = s.image(0)?;                   // texture 0 as RGBA
 s.write_json("out", "fx")?;                    // out/fx.json, out/fx_0.png, ...
 ```
 
 Every value is kept as stored: fixed-point numbers are raw integers (4096
-is 1.0 for scales, speeds and positions), colors are BGR555, alphas 0 to
+is 1.0 for scales, speeds and positions), colors are BGR555, opacities 0 to
 31 and angles 65536 to a turn. NdsSpl_write_json writes the open particle
-format of the Tallgrass engine ("tallgrass-spl-1"): the field names and
-the layout of that format's JSON, each texture as a PNG.
+format of the Tallgrass engine ("tallgrass-spl-2"), each texture as a PNG. The
+structs have the names of that format, in snake case.
 
-The layout was worked out from the files of three games: every resource
-record and texture of Platinum, HeartGold and Black 2 reads to the same
-JSON as the engine's converter.
-
-### SPL_SHAPE_POINT, SPL_SHAPE_SPHERE_SURFACE, SPL_SHAPE_CIRCLE_EDGE, SPL_SHAPE_CIRCLE_EDGE_EVEN, SPL_SHAPE_SPHERE_VOLUME, SPL_SHAPE_DISC, SPL_SHAPE_CYLINDER_SURFACE, SPL_SHAPE_CYLINDER_VOLUME, SPL_SHAPE_HEMISPHERE_SURFACE
+### SPL_SHAPE_POINT, SPL_SHAPE_SPHERE_SURFACE, SPL_SHAPE_CIRCLE, SPL_SHAPE_EVEN_CIRCLE, SPL_SHAPE_SPHERE, SPL_SHAPE_DISC, SPL_SHAPE_CYLINDER_SURFACE, SPL_SHAPE_CYLINDER, SPL_SHAPE_HALF_SPHERE_SURFACE, SPL_SHAPE_HALF_SPHERE
 
 ```eskiu
 const int SPL_SHAPE_POINT = 0;
 const int SPL_SHAPE_SPHERE_SURFACE = 1;
-const int SPL_SHAPE_CIRCLE_EDGE = 2;
-const int SPL_SHAPE_CIRCLE_EDGE_EVEN = 3;
-const int SPL_SHAPE_SPHERE_VOLUME = 4;
+const int SPL_SHAPE_CIRCLE = 2;
+const int SPL_SHAPE_EVEN_CIRCLE = 3;
+const int SPL_SHAPE_SPHERE = 4;
 const int SPL_SHAPE_DISC = 5;
 const int SPL_SHAPE_CYLINDER_SURFACE = 6;
-const int SPL_SHAPE_CYLINDER_VOLUME = 7;
-const int SPL_SHAPE_HEMISPHERE_SURFACE = 8;
+const int SPL_SHAPE_CYLINDER = 7;
+const int SPL_SHAPE_HALF_SPHERE_SURFACE = 8;
+const int SPL_SHAPE_HALF_SPHERE = 9;
 ```
 
-Emitter shapes (NdsSplEmitter.shape): the point, sphere and circle edges and
-insides, evenly spaced circle edge, disc, cylinder surface and inside, half sphere.
+Where particles are born (NdsSplResource.shape).
 
-### SPL_FIELD_GRAVITY, SPL_FIELD_RANDOM, SPL_FIELD_MAGNET, SPL_FIELD_SPIN, SPL_FIELD_COLLISION, SPL_FIELD_CONVERGENCE
+### SPL_SHAPE_AXIS_Z, SPL_SHAPE_AXIS_Y, SPL_SHAPE_AXIS_X, SPL_SHAPE_AXIS_DIRECTION
 
 ```eskiu
-const int SPL_FIELD_GRAVITY = 0;
-const int SPL_FIELD_RANDOM = 1;
-const int SPL_FIELD_MAGNET = 2;
-const int SPL_FIELD_SPIN = 3;
-const int SPL_FIELD_COLLISION = 4;
-const int SPL_FIELD_CONVERGENCE = 5;
+const int SPL_SHAPE_AXIS_Z = 0;
+const int SPL_SHAPE_AXIS_Y = 1;
+const int SPL_SHAPE_AXIS_X = 2;
+const int SPL_SHAPE_AXIS_DIRECTION = 3;
 ```
 
-Field kinds (NdsSplField.kind), in the order a resource stores them.
+The axis the shape is placed around (NdsSplResource.shape_axis): Z, Y, X or the
+emitter's direction.
 
-### NdsSplScaleAnim
+### SPL_DRAW_FACING, SPL_DRAW_FACING_ALONG_MOTION, SPL_DRAW_FLAT, SPL_DRAW_FLAT_ALONG_MOTION
 
 ```eskiu
-struct NdsSplScaleAnim {
+const int SPL_DRAW_FACING = 0;
+const int SPL_DRAW_FACING_ALONG_MOTION = 1;
+const int SPL_DRAW_FLAT = 2;
+const int SPL_DRAW_FLAT_ALONG_MOTION = 3;
+```
+
+How each quad is turned (draw): facing the camera, facing it with its height along
+the motion, flat in space, or flat with its height along the motion.
+
+### SPL_SIDES_BOTH, SPL_SIDES_WIDTH, SPL_SIDES_HEIGHT
+
+```eskiu
+const int SPL_SIDES_BOTH = 0;
+const int SPL_SIDES_WIDTH = 1;
+const int SPL_SIDES_HEIGHT = 2;
+```
+
+The sides a scale change applies to (NdsSplResource.animated_sides).
+
+### SPL_TURN_Y, SPL_TURN_DIAGONAL
+
+```eskiu
+const int SPL_TURN_Y = 0;
+const int SPL_TURN_DIAGONAL = 1;
+```
+
+The axis flat quads spin around (turn_axis).
+
+### SPL_CHILD_ANGLE_ZERO, SPL_CHILD_ANGLE_COPY, SPL_CHILD_ANGLE_COPY_AND_SPIN
+
+```eskiu
+const int SPL_CHILD_ANGLE_ZERO = 0;
+const int SPL_CHILD_ANGLE_COPY = 1;
+const int SPL_CHILD_ANGLE_COPY_AND_SPIN = 2;
+```
+
+The angle a child takes from its parent (NdsSplChildren.angle).
+
+### SPL_ORBIT_X, SPL_ORBIT_Y, SPL_ORBIT_Z
+
+```eskiu
+const int SPL_ORBIT_X = 0;
+const int SPL_ORBIT_Y = 1;
+const int SPL_ORBIT_Z = 2;
+```
+
+The axis of an orbit (NdsSplOrbit.axis).
+
+### SPL_FLOOR_VANISH, SPL_FLOOR_BOUNCE
+
+```eskiu
+const int SPL_FLOOR_VANISH = 0;
+const int SPL_FLOOR_BOUNCE = 1;
+```
+
+What happens to a particle that touches the floor (NdsSplFloor.on_hit).
+
+### NdsSplScaleChange
+
+```eskiu
+struct NdsSplScaleChange {
     int start;
-    int mid;
+    int middle;
     int end;
-    int in_frame;
-    int out_frame;
-    bool loop;
+    int enter_until;
+    int exit_from;
+    bool looped;
 }
 ```
 
-How a particle's scale changes over its life: from start to mid until in_frame,
-mid until out_frame, then to end (frames in 1/255 of the life). Scales in 1/4096.
+Scale over a particle's life or loop: from start to middle until enter_until, middle
+until exit_from, then to end (times 0 to 255). Scales in 1/4096.
 
-### NdsSplColorAnim
+### NdsSplColorChange
 
 ```eskiu
-struct NdsSplColorAnim {
+struct NdsSplColorChange {
     int start;
     int end;
-    int in_frame;
-    int peak_frame;
-    int out_frame;
-    bool random;
-    bool loop;
-    bool interpolation;
+    int start_until;
+    int main_at;
+    int end_from;
+    bool random_pick;
+    bool looped;
+    bool blended;
 }
 ```
 
-How a particle's color changes: start until in_frame, to end at peak_frame, back
-by out_frame (1/255 of the life); random picks start or end, interpolation blends.
+Color: start until start_until, the emitter's own at main_at, end from end_from;
+random_pick takes one of them per particle, blended mixes from one to the next.
 
-### NdsSplAlphaAnim
+### NdsSplOpacityChange
 
 ```eskiu
-struct NdsSplAlphaAnim {
+struct NdsSplOpacityChange {
     int start;
-    int mid;
+    int middle;
     int end;
-    int flick;
-    bool loop;
-    int in_frame;
-    int out_frame;
+    int flicker;
+    int enter_until;
+    int exit_from;
+    bool looped;
 }
 ```
 
-How a particle's alpha (0 to 31) changes: start, mid and end with in_frame and
-out_frame as for scale; flick is a random flicker amount.
+Opacity (0 to 31), with times as for scale and a random flicker amount.
 
-### NdsSplTexAnim
+### NdsSplTextureChange
 
 ```eskiu
-struct NdsSplTexAnim {
+struct NdsSplTextureChange {
     int[8] textures;
     int count;
-    int frame_step;
-    bool random;
-    bool loop;
+    int step;
+    bool random_pick;
+    bool looped;
 }
 ```
 
-A texture animation: count textures of the archive, frame_step 1/255 of the life
-each, in order or at random.
+A sequence of count textures of the archive, step (0 to 255) each, or one of them at
+random per particle.
 
-### NdsSplChild
+### NdsSplChildren
 
 ```eskiu
-struct NdsSplChild {
-    int flags;
-    bool affected_by_fields;
-    bool scale_anim;
-    bool alpha_anim;
-    int rotation_type;
-    bool follow_emitter;
-    bool use_child_color;
-    int draw_type;
-    int polygon_rotation_axis;
-    int polygon_base_plane;
-    int init_velocity_random;
-    int end_scale;
+struct NdsSplChildren {
+    int per_burst;
+    int start_at;
+    int interval;
     int life;
-    int velocity_ratio;
-    int scale_ratio;
+    int inherited_speed;
+    int random_speed;
+    int inherited_scale;
+    int end_scale;
     int color;
-    int gen_count;
-    int gen_start;
-    int gen_interval;
     int texture;
-    int texture_repeat_s;
-    int texture_repeat_t;
-    bool reverse_s;
-    bool reverse_t;
+    bool own_color;
+    bool scales;
+    bool fades;
+    bool follow_emitter;
+    bool feels_forces;
+    int angle;
+    int draw;
+    int turn_axis;
+    bool horizontal;
+    bool orient_by_position;
+    int[2] texture_repeat;
+    bool[2] texture_mirror;
 }
 ```
 
-The child particles a particle emits: gen_count every gen_interval frames from
-gen_start (in 1/255 of its life), life frames each, with their own color, texture,
-scale ratio and velocity.
+The particles each particle gives off: per_burst every interval frames from start_at
+(0 to 255 of its life), each living life frames.
 
-### NdsSplField
+### NdsSplRandomPush
 
 ```eskiu
-struct NdsSplField {
-    int kind;
-    int[3] vec;
-    int a;
-    int b;
-    int c;
-    bool flag;
+struct NdsSplRandomPush {
+    int[3] amplitude;
+    int interval;
 }
 ```
 
-A field acting on the particles. vec is the gravity or random magnitude, or the
-magnet or convergence position; a is the random interval, magnet magnitude, spin
-angle, collision plane height or convergence ratio; b the spin axis or collision
-bounce; c the collision event type, flag the collision's global flag.
+A random push of up to amplitude on each axis, every interval frames.
 
-### NdsSplEmitter
+### NdsSplPull
 
 ```eskiu
-struct NdsSplEmitter {
-    int64 flags;
-    int shape;
-    int draw_type;
-    int circle_axis;
-    int[3] position;
-    int gen_count;
-    int radius;
-    int length;
-    int[3] axis;
-    int color;
-    int init_velocity_from_position;
-    int init_velocity_along_axis;
-    int base_scale;
-    int aspect;
-    int start_frame;
-    int rotation_min;
-    int rotation_max;
-    int initial_rotation;
-    int emitter_life;
-    int particle_life;
-    int random_base_scale;
-    int random_particle_life;
-    int random_init_velocity;
-    int gen_interval;
-    int base_alpha;
-    int air_resistance;
-    int texture;
-    int loop_frame;
-    int directional_scale;
-    int texture_repeat_s;
-    int texture_repeat_t;
-    int scale_anim_direction;
-    bool directional_polygon_center;
-    bool reverse_s;
-    bool reverse_t;
-    int offset_mode;
-    int offset_x;
-    int offset_y;
+struct NdsSplPull {
+    int[3] point;
+    int strength;
 }
 ```
 
-An emitter: its flag word and the values of its record (see the module comment
-for units).
+Steers the speed towards a point.
+
+### NdsSplOrbit
+
+```eskiu
+struct NdsSplOrbit {
+    int angle;
+    int axis;
+}
+```
+
+Turns the position around an axis, angle a frame.
+
+### NdsSplFloor
+
+```eskiu
+struct NdsSplFloor {
+    int height;
+    int bounce;
+    int on_hit;
+}
+```
+
+A height particles do not cross; bounce is how much speed is kept.
+
+### NdsSplApproach
+
+```eskiu
+struct NdsSplApproach {
+    int[3] point;
+    int strength;
+}
+```
+
+Moves the position towards a point without touching the speed.
 
 ### NdsSplResource
 
 ```eskiu
 struct NdsSplResource {
-    NdsSplEmitter e;
-    bool has_scale;
-    NdsSplScaleAnim scale;
-    bool has_color;
-    NdsSplColorAnim color;
-    bool has_alpha;
-    NdsSplAlphaAnim alpha;
-    bool has_tex_anim;
-    NdsSplTexAnim tex_anim;
-    bool has_child;
-    NdsSplChild child;
-    int nfields;
-    NdsSplField[6] fields;
+    int[3] position;
+    int shape;
+    int shape_axis;
+    int radius;
+    int length;
+    int[3] direction;
+    int start_delay;
+    int emitter_life;
+    int burst_interval;
+    int particles_per_burst;
+    bool remove_when_done;
+    bool follow_emitter;
+    int particle_life;
+    int life_variation;
+    int outward_speed;
+    int direction_speed;
+    int speed_variation;
+    int speed_retention;
+    int scale;
+    int scale_variation;
+    int width_ratio;
+    int color;
+    int opacity;
+    int texture;
+    int start_angle;
+    bool random_start_angle;
+    bool spins;
+    int spin_min;
+    int spin_max;
+    int draw;
+    int side_stretch;
+    int animated_sides;
+    bool orient_by_position;
+    int turn_axis;
+    bool horizontal;
+    int[2] quad_offset;
+    int[2] texture_repeat;
+    bool[2] texture_mirror;
+    bool children_first;
+    bool hide_parents;
+    bool anchor_in_view;
+    bool shared_polygon;
+    bool children_shared_polygon;
+    int loop_frames;
+    bool random_loop_start;
+    bool has_scale_change;
+    NdsSplScaleChange scale_change;
+    bool has_color_change;
+    NdsSplColorChange color_change;
+    bool has_opacity_change;
+    NdsSplOpacityChange opacity_change;
+    bool has_texture_change;
+    NdsSplTextureChange texture_change;
+    bool has_children;
+    NdsSplChildren children;
+    bool has_constant_push;
+    int[3] constant_push;
+    bool has_random_push;
+    NdsSplRandomPush random_push;
+    bool has_pull;
+    NdsSplPull pull;
+    bool has_orbit;
+    NdsSplOrbit orbit;
+    bool has_floor;
+    NdsSplFloor floor;
+    bool has_approach;
+    NdsSplApproach approach;
 }
 ```
 
-A resource: its emitter, the optional animations and child (has_* say which are
-there) and its fields.
+A resource: what its emitter gives off, how the particles move and how they are
+drawn. The has_ flags say which of the optional blocks after them are there. The
+forces act in the order they are declared; texture_repeat is a power of two.
 
 ### NdsSplTexture
 
@@ -2746,7 +2844,7 @@ msgdata NARC of Diamond, Pearl, Platinum, HeartGold and SoulSilver; the
 a/0/0/2 and a/0/0/3 NARCs of Black, White and their sequels).
 
 ```eskiu
-NdsCharmap map = nds_charmap_load("charmap.txt")?;   // Gen 4 only
+NdsCharmap map = nds_charmap_load("chars.txt")?;     // Gen 4 only
 defer map.free();
 NdsText t = gen4_text_read(f.data, f.len, &map)?;
 defer t.free();
@@ -2855,9 +2953,8 @@ struct NdsCharmap {
 ```
 
 The Gen 4 character table: game code k is Unicode code point chars[k] (0:
-none). The games' own table is not part of this package (no public source
-for it carries a license); a caller loads one, such as the charmap.txt of
-the pret decompilation projects, with nds_charmap_load or nds_charmap_read.
+none). The package ships none; a caller loads its own with nds_charmap_load
+or nds_charmap_read.
 
 ### NdsCharmap_free
 
@@ -2873,12 +2970,10 @@ Frees the table and empties it.
 Result<NdsCharmap, string> nds_charmap_read(*uint8 data, int64 len)
 ```
 
-A character table in the pret projects' charmap.txt format: one line
-"HHHH=c" per code (four hex digits, then one character in UTF-8), comment
-lines starting with //, and the function codes after a line starting with
-"// Function codes", which are not characters and are not read. Lines that
-map a code to more than one character are skipped, as are codes from 0x0E00
-up (the line break, the page codes and the controls are read by the parser).
+A character table as text: one line "HHHH=c" per code (four hex digits, then
+one character in UTF-8). Any other line is skipped, such as a comment or a
+code with more than one character, as are codes from 0x0E00 up (the line
+break, the page codes and the controls are read by the parser).
 
 ### nds_charmap_load
 
@@ -2957,10 +3052,11 @@ string NdsText_text(NdsText* self, int i, int mode)
 
 Message i as UTF-8, NUL-terminated; free it with free(). Line breaks are
 written \n, and Gen 4's scroll and clear codes \r and \f (a backslash and
-a letter). In NDS_TEXT_CONTROLS mode a control code is written in braces,
-its name and arguments ({STRVAR_1 1, 0, 0}, {COLOR 1}, or {CMD_XXXX ...}
-for a command with no known name) and a code with no character as \xXXXX;
-NDS_TEXT_PLAIN leaves both out.
+a letter). In NDS_TEXT_CONTROLS mode a code with no character is written
+\xXXXX and a control code in braces, its name and arguments parted by colons,
+as the Tallgrass tools write it: {color:3}, {pausa:30}, {var:0101:1:0} for a
+stored text (its command, which text it is and a second value) and
+{orden:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
 
 
 ## `<nds/wav>`
