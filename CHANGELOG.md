@@ -6,7 +6,9 @@ All notable changes to this package are documented here. The format follows
 ## [Unreleased]
 
 This version breaks code and files that use the particle reader, the names of the text
-commands or the level of the synthesizer. The other modules are unchanged.
+commands or the level of the synthesizer. The other modules are unchanged. The old names of
+`<nds/spl>` leave without a version that marks them as deprecated first, an exception to
+the stability rules.
 
 ### Added
 
