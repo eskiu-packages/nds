@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/eskiu-packages/nds/actions/workflows/ci.yml?query=branch%3Adevelop"><img src="https://github.com/eskiu-packages/nds/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI"></a>
-  <img src="https://img.shields.io/badge/version-0.4.0-6448d4" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/version-0.3.2-6448d4" alt="Version 0.3.2">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
@@ -89,7 +89,7 @@ Result<int, string> run() {
 
 ```toml
 [deps]
-nds = { git = "https://github.com/eskiu-packages/nds", rev = "v0.4.0" }
+nds = { git = "https://github.com/eskiu-packages/nds", rev = "v0.3.2" }
 ```
 
 ```
