@@ -3,7 +3,7 @@
 All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.4.0] - not released
 
 This version breaks code and files that use the particle reader, the names of the text
 commands or the level of the synthesizer. The other modules are unchanged.
