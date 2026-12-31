@@ -6,10 +6,9 @@ and charset4.py), message by message, over every file of a ROM's message NARC:
         --gen 4 ROM.nds msgdata/pl_msg.narc
 
 build/text_dump is tools/text_dump.esk built with eskiuc. Both sides write the control
-codes. In Gen 4, text_dump reads the characters through charset4.py's table, given to it
-as a file; the codes that table names in braces have no single character, so text_dump
-writes them as \\xHHHH and so does the reference here. Nothing is committed from the ROM:
-files go to a temporary directory.
+codes. A Gen 4 code whose text in text4.py is not a single character is \\xHHHH on both
+sides, but for the PK and MN glyphs. Nothing is committed from the ROM: files go to a
+temporary directory.
 """
 import argparse
 import os
@@ -35,7 +34,8 @@ def main():
     from nds import charset4, text4, text5
     from nds.fs import NdsFs, narc_files
 
-    single = {c: s for c, s in charset4.CHARS.items() if len(s) == 1}
+    glyphs = {"[PK]": "\u2486", "[MN]": "\u2487"}
+    single = {c: glyphs.get(s, s) for c, s in text4.load_charmap().items() if s in glyphs or len(s) == 1}
     breaks = {charset4.NEWLINE: "\\n", charset4.PAGE: "\\r", charset4.SCROLL: "\\f"}
 
     def command(m):
@@ -43,7 +43,7 @@ def main():
         args = [int(v, 16) for v in m[2].split(",") if v]
         if a.gen == "4":
             return charset4._command(kind, args)
-        return "{" + ":".join(["orden", m[1], *map(str, args)]) + "}"
+        return "{" + ":".join(["command", m[1], *map(str, args)]) + "}"
 
     def code(m):
         c = ord(m[0]) - PLANE
@@ -62,16 +62,13 @@ def main():
 
     tmp = tempfile.mkdtemp()
     try:
-        table = os.path.join(tmp, "chars.txt")
-        with open(table, "w", encoding="utf-8") as f:
-            f.writelines(f"{c:04X}={s}\n" for c, s in single.items())
         files = narc_files(NdsFs(a.rom).read(a.narc))
         paths = []
         for i, blob in enumerate(files):
             paths.append(os.path.join(tmp, f"{i}.bin"))
             with open(paths[-1], "wb") as f:
                 f.write(blob)
-        r = subprocess.run([a.esk, "-c", "-m", table, *paths], capture_output=True)
+        r = subprocess.run([a.esk, "-c", *paths], capture_output=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     mine = []

@@ -8,6 +8,11 @@ All notable changes to this package are documented here. The format follows
 This version breaks code and files that use the particle reader, the names of the text
 commands or the level of the synthesizer. The other modules are unchanged.
 
+### Added
+
+- `nds_charmap_gen4`: the character table of Diamond, Pearl, Platinum, HeartGold and
+  SoulSilver, so Gen 4 texts read without a file of your own.
+
 ### Changed
 
 - **Text (breaking).** `NdsText_text` with `NDS_TEXT_CONTROLS` writes the control codes with
@@ -16,11 +21,11 @@ commands or the level of the synthesizer. The other modules are unchanged.
   | Before | Now |
   |---|---|
   | `{STRVAR_1 1, 2, 0}` (also `_3`, `_4`, `_34`) | `{var:0101:2:0}`: the whole command in hex, then the arguments |
-  | `{YESNO 1}`, `{PAUSE 30}`, `{WAIT 1}` | `{icono:1}`, `{pausa:30}`, `{aviso:1}` |
+  | `{YESNO 1}`, `{PAUSE 30}`, `{WAIT 1}` | `{icon:1}`, `{pause:30}`, `{notice:1}` |
   | `{CURSOR_X 8}`, `{CURSOR_Y 8}` | `{x:8}`, `{y:8}` |
-  | `{ALN_CENTER}`, `{ALN_RIGHT}` | `{centrar}`, `{derecha}` |
-  | `{COLOR 3}`, `{SIZE 200}` | `{color:3}`, `{tamaño:200}` |
-  | `{CMD_1234 7}`, `{UNK_207}`, `{UNK_208}`, `{UNK_FF02}` | `{orden:1234:7}`, `{orden:0207}`, `{orden:0208}`, `{orden:FF02}` |
+  | `{ALN_CENTER}`, `{ALN_RIGHT}` | `{center}`, `{right}` |
+  | `{COLOR 3}`, `{SIZE 200}` | `{color:3}`, `{size:200}` |
+  | `{CMD_1234 7}`, `{UNK_207}`, `{UNK_208}`, `{UNK_FF02}` | `{command:1234:7}`, `{command:0207}`, `{command:0208}`, `{command:FF02}` |
 
   The commands `05xx` and `06xx` also insert a stored text and are written `{var:...}`.
   *What to do:* change what searches for the old names. Code that reads the items
@@ -28,6 +33,9 @@ commands or the level of the synthesizer. The other modules are unchanged.
 - **Text (breaking).** `nds_charmap_read` no longer stops at a line that starts with
   `// Function codes`. *What to do:* nothing, unless your table maps codes below `0E00` to
   one character after that line: remove those lines.
+- **Text (breaking).** `NDS_TEXT_CLEAR` and `NDS_TEXT_SCROLL` were the wrong way around: code
+  `25BC` waits and clears the box, and `25BD` waits and scrolls one line. `NdsText_text` still
+  writes them `\r` and `\f`. *What to do:* if your code tells one kind from the other, swap them.
 - **Particles (breaking).** `NdsSpl_json` and `NdsSpl_write_json` write
   `"format": "tallgrass-spl-2"`, the format the Tallgrass engine reads now, with its new
   keys and indented. *What to do:* convert the `.spa` files again and use a Tallgrass
@@ -66,8 +74,8 @@ commands or the level of the synthesizer. The other modules are unchanged.
   -1..1. *What to do:* lower or limit them before they reach a device. `SdatPlayer_render` and
   the functions that give 16-bit samples still clip.
 - `spl_read` refuses an archive whose resources have an option without a known meaning.
-- `compare_text.py` compares the control codes too, and takes the characters from Tallgrass's
-  own table (`--charmap` and `--same` are gone).
+- `compare_text.py` compares the control codes too and uses the package's character table
+  (`--charmap` and `--same` are gone).
 
 ### Fixed
 

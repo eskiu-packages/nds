@@ -20,7 +20,7 @@ On the ROMs and sound archives of three DS games:
   (`tools/compare_anims.py`; Tallgrass has no NMCR reader to compare with);
 - every message of Platinum (46,053), HeartGold (49,984) and Black 2 (80,095 in its two
   message NARCs) identical to Tallgrass's `text4.py` and `text5.py`, control codes and
-  their arguments included, with the characters and command names of its `charset4.py`
+  their arguments included, with the package's own character table
   (`tools/compare_text.py`);
 - Black 2's stream (PCM16 stereo, 112 s) decoded to its channels' samples exactly
   (`tools/sdat_check.esk`). None of the three games has a sequence archive, and the
@@ -109,7 +109,10 @@ particle format come from Tallgrass, whose own sources are the ROMs and GBATEK.
   on the games' files: a 9-bit message packs 15 bits per word (the description implies
   16), and a control code is 0xFFFE, its command, its argument count and the arguments.
   What each command does was read by Tallgrass in the ARM9 program of Platinum and
-  HeartGold; the names are its own. The Gen 4 games share one character set.
+  HeartGold; the names are its own. The character
+  table was read by Tallgrass from the fonts of the two games, glyph by glyph, and checked
+  with real sentences of their texts: none of the 96,037 messages has a code without an
+  entry. Codes no message uses were read from their drawing and their place in the order.
 - **NSBMD nodes, materials and render commands, BCA, BTP:** apicula's source
   (github.com/scurest/apicula, 0BSD), read as a description of the layouts. Found on
   the games' files and done differently here: a curve's end frame has 13 bits, a curve

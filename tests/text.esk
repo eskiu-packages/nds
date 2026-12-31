@@ -52,18 +52,32 @@ Result<int, string> run() {
     defer t.free();
     check(t.gen == 4 && t.count == 7, "Gen 4 message count");
     check(text_is(&t, 0, NDS_TEXT_CONTROLS, "Hello, world!"), "a plain message");
-    check(text_is(&t, 1, NDS_TEXT_PLAIN, "A\\nB\\rC\\fD"), "line break, scroll and clear");
+    check(text_is(&t, 1, NDS_TEXT_PLAIN, "A\\nB\\rC\\fD"), "line break, clear and scroll");
     check(text_is(&t, 2, NDS_TEXT_CONTROLS, "Hi {var:0101:2:0} and {color:3}Pokémon!"), "control codes");
     check(text_is(&t, 2, NDS_TEXT_PLAIN, "Hi  and Pokémon!"), "control codes left out");
     check(text_is(&t, 3, NDS_TEXT_CONTROLS, "Richi") && t.msgs[3].compressed && !t.msgs[0].compressed, "the 9-bit form");
     check(text_is(&t, 4, NDS_TEXT_CONTROLS, "x\\x0DFFy") && text_is(&t, 4, NDS_TEXT_PLAIN, "xy"), "an unknown code");
     check(text_is(&t, 5, NDS_TEXT_CONTROLS, "") && t.items(5) == 0, "an empty message");
-    check(text_is(&t, 6, NDS_TEXT_CONTROLS, "{icono}¿Sí?{orden:1234:7}"), "commands without and with a name");
+    check(text_is(&t, 6, NDS_TEXT_CONTROLS, "{icon}¿Sí?{command:1234:7}"), "commands without and with a name");
+    // the games' own table: characters across its runs, and a sum over all of it
+    NdsCharmap own = nds_charmap_gen4();
+    defer own.free();
+    int letters = 0;
+    int64 sum = 0;
+    for (c in 0..own.count) {
+        if (own.chars[c] == 0) continue;
+        letters++;
+        sum += (int64)c * (int64)own.chars[c] % 65521;
+    }
+    check(own.count == 0x1ed && letters == 471 && sum == 13481750, "every code of the games' table");
+    check(own.chars[0x121] == '0' && own.chars[0x12B] == 'A' && own.chars[0x145] == 'a' && own.chars[0x188] == 0xE9, "digits and letters");
+    check(own.chars[0x003] == 0x3042 && own.chars[0x053] == 0x30A2 && own.chars[0x0AC] == 0xFF21, "kana and wide letters");
+    check(own.chars[0x1E0] == 0x2486 && own.chars[0x1AB] == '!' && own.chars[0x113] == 0 && own.chars[0] == 0, "glyphs and codes with no character");
     // the tagged items
     NdsTextItem* it = t.item(2, 3);
     check(it.kind == NDS_TEXT_CONTROL && it.value == 0x0101 && it.nargs == 2 && t.arg(it, 0) == 2 && t.arg(it, 1) == 0 && t.arg(it, 2) == 0, "a control item");
     it = t.item(1, 1);
-    check(it.kind == NDS_TEXT_NEWLINE && t.item(1, 3).kind == NDS_TEXT_SCROLL && t.item(1, 5).kind == NDS_TEXT_CLEAR, "page items");
+    check(it.kind == NDS_TEXT_NEWLINE && t.item(1, 3).kind == NDS_TEXT_CLEAR && t.item(1, 5).kind == NDS_TEXT_SCROLL, "page items");
     check(t.item(0, 0).kind == NDS_TEXT_CHAR && t.item(0, 0).value == 'H' && t.item(4, 1).kind == NDS_TEXT_UNKNOWN && t.item(4, 1).value == 0x0DFF, "character and unknown items");
     check(t.item(0, 99) == null && t.item(9, 0) == null && t.items(9) == 0, "items out of range");
 
@@ -73,7 +87,7 @@ Result<int, string> run() {
     defer u.free();
     check(u.gen == 5 && u.count == 6 && u.blocks == 2 && u.entries == 3, "Gen 5 blocks and entries");
     check(text_is(&u, 0, NDS_TEXT_CONTROLS, "Bonjour\\nle monde"), "a Gen 5 line break");
-    check(text_is(&u, 1, NDS_TEXT_CONTROLS, "Ciao {orden:BD02:1:5}!"), "a Gen 5 control code");
+    check(text_is(&u, 1, NDS_TEXT_CONTROLS, "Ciao {command:BD02:1:5}!"), "a Gen 5 control code");
     check(text_is(&u, 2, NDS_TEXT_CONTROLS, "Jordi") && u.msgs[2].compressed, "the Gen 5 9-bit form");
     check(text_is(&u, 3, NDS_TEXT_CONTROLS, "Ünïcödé ★"), "Unicode characters");
     check(text_is(&u, 4, NDS_TEXT_CONTROLS, "") && text_is(&u, 5, NDS_TEXT_PLAIN, "end"), "the second block");

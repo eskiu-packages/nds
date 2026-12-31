@@ -2844,7 +2844,7 @@ msgdata NARC of Diamond, Pearl, Platinum, HeartGold and SoulSilver; the
 a/0/0/2 and a/0/0/3 NARCs of Black, White and their sequels).
 
 ```eskiu
-NdsCharmap map = nds_charmap_load("chars.txt")?;     // Gen 4 only
+NdsCharmap map = nds_charmap_gen4();              // Gen 4 only
 defer map.free();
 NdsText t = gen4_text_read(f.data, f.len, &map)?;
 defer t.free();
@@ -2859,7 +2859,7 @@ for (i in 0..t.count) {
   XORed with a key from the seed and the message's number. A message is
   16-bit codes XORed with a key that starts from the message's number and
   steps by 0x493D. Codes are game characters, turned into Unicode by a
-  character table the caller loads (NdsCharmap: the package ships none); a
+  character table (NdsCharmap: nds_charmap_gen4, or one of your own); a
   message that starts with 0xF100 packs them in 9 bits, 15 bits to a word.
 - Gen 5: a header (block and entry counts, the first block's size, the
   block offsets) and blocks (usually one) of entries, each an offset from
@@ -2953,8 +2953,8 @@ struct NdsCharmap {
 ```
 
 The Gen 4 character table: game code k is Unicode code point chars[k] (0:
-none). The package ships none; a caller loads its own with nds_charmap_load
-or nds_charmap_read.
+none). nds_charmap_gen4 gives the games' table; nds_charmap_load and
+nds_charmap_read read another.
 
 ### NdsCharmap_free
 
@@ -2974,6 +2974,20 @@ A character table as text: one line "HHHH=c" per code (four hex digits, then
 one character in UTF-8). Any other line is skipped, such as a comment or a
 code with more than one character, as are codes from 0x0E00 up (the line
 break, the page codes and the controls are read by the parser).
+
+### nds_charmap_gen4
+
+```eskiu
+NdsCharmap nds_charmap_gen4()
+```
+
+The character table of Diamond, Pearl, Platinum, HeartGold and SoulSilver, read from
+the fonts of the games and checked with their texts (docs/checks.md); free it with
+free(). A wide character with no wide form in Unicode takes the usual one, and the PK
+and MN glyphs take U+2486 and U+2487, as in Gen 5. The wide faces and curved
+arrows (0x10B to 0x111), the icons of the bag's pockets (0x113 to 0x11A), the spaces of
+1, 2 and 4 pixels (0x1E3 to 0x1E5) and two raised abbreviations (0x1A5 and 0x1A6) have
+no character. It has no Korean.
 
 ### nds_charmap_load
 
@@ -3051,12 +3065,12 @@ string NdsText_text(NdsText* self, int i, int mode)
 ```
 
 Message i as UTF-8, NUL-terminated; free it with free(). Line breaks are
-written \n, and Gen 4's scroll and clear codes \r and \f (a backslash and
+written \n, and Gen 4's clear and scroll codes \r and \f (a backslash and
 a letter). In NDS_TEXT_CONTROLS mode a code with no character is written
 \xXXXX and a control code in braces, its name and arguments parted by colons,
-as the Tallgrass tools write it: {color:3}, {pausa:30}, {var:0101:1:0} for a
+as the Tallgrass tools write it: {color:3}, {pause:30}, {var:0101:1:0} for a
 stored text (its command, which text it is and a second value) and
-{orden:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
+{command:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
 
 
 ## `<nds/wav>`

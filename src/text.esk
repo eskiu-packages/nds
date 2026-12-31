@@ -2,7 +2,7 @@
 // msgdata NARC of Diamond, Pearl, Platinum, HeartGold and SoulSilver; the
 // a/0/0/2 and a/0/0/3 NARCs of Black, White and their sequels).
 //
-//     NdsCharmap map = nds_charmap_load("chars.txt")?;     // Gen 4 only
+//     NdsCharmap map = nds_charmap_gen4();              // Gen 4 only
 //     defer map.free();
 //     NdsText t = gen4_text_read(f.data, f.len, &map)?;
 //     defer t.free();
@@ -16,7 +16,7 @@
 //   XORed with a key from the seed and the message's number. A message is
 //   16-bit codes XORed with a key that starts from the message's number and
 //   steps by 0x493D. Codes are game characters, turned into Unicode by a
-//   character table the caller loads (NdsCharmap: the package ships none); a
+//   character table (NdsCharmap: nds_charmap_gen4, or one of your own); a
 //   message that starts with 0xF100 packs them in 9 bits, 15 bits to a word.
 // - Gen 5: a header (block and entry counts, the first block's size, the
 //   block offsets) and blocks (usually one) of entries, each an offset from
@@ -82,8 +82,8 @@ struct NdsText {
 }
 
 // The Gen 4 character table: game code k is Unicode code point chars[k] (0:
-// none). The package ships none; a caller loads its own with nds_charmap_load
-// or nds_charmap_read.
+// none). nds_charmap_gen4 gives the games' table; nds_charmap_load and
+// nds_charmap_read read another.
 struct NdsCharmap {
     int count;
     *int chars;
@@ -154,6 +154,50 @@ Result<NdsCharmap, string> nds_charmap_read(*uint8 data, int64 len) {
         return Err<NdsCharmap, string>("charmap: no character lines (HHHH=c)");
     }
     return Ok<NdsCharmap, string>(NdsCharmap{count: top, chars: chars});
+}
+
+// Consecutive game codes, from first on, and their characters.
+struct _TxtRun {
+    int first;
+    string text;
+}
+
+_TxtRun[13] _txt_gen4_runs = {
+    _TxtRun{first: 0x001, text: "　ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひび"},
+    _TxtRun{first: 0x035, text: "ぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろわをんァアィイゥウェエォオカガキギクグケゲコゴサザシ"},
+    _TxtRun{first: 0x069, text: "ジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリル"},
+    _TxtRun{first: 0x09D, text: "レロワヲン０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋ"},
+    _TxtRun{first: 0x0D1, text: "ｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ"},
+    _TxtRun{first: 0x0E1, text: "！？、。⋯・／「」『』（）♂♀＋ー×÷＝～：；．，♠♣♥♦★◎○□△◇＠♪％☀☁☂☃"},
+    _TxtRun{first: 0x112, text: "円"},
+    _TxtRun{first: 0x11B, text: "←↑↓→▶＆0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"},
+    _TxtRun{first: 0x14F, text: "klmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâã"},
+    _TxtRun{first: 0x183, text: "äåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŞşªº"},
+    _TxtRun{first: 0x1A7, text: "ʳ$¡¿!?,.…·/‘’“”„«»()♂♀+-*#=&~:;♠♣♥♦★◎○□△◇@♪%☀☁☂☃☺😄😫😠"},
+    _TxtRun{first: 0x1DB, text: "⤴⤵💤 ᵉ⒆⒇ "},
+    _TxtRun{first: 0x1E6, text: "  °_＿․‥"},
+};
+
+// The character table of Diamond, Pearl, Platinum, HeartGold and SoulSilver, read from
+// the fonts of the games and checked with their texts (docs/checks.md); free it with
+// free(). A wide character with no wide form in Unicode takes the usual one, and the PK
+// and MN glyphs take U+2486 and U+2487, as in Gen 5. The wide faces and curved
+// arrows (0x10B to 0x111), the icons of the bag's pockets (0x113 to 0x11A), the spaces of
+// 1, 2 and 4 pixels (0x1E3 to 0x1E5) and two raised abbreviations (0x1A5 and 0x1A6) have
+// no character. It has no Korean.
+NdsCharmap nds_charmap_gen4() {
+    NdsCharmap m = NdsCharmap{count: 0x1ed, chars: alloc<int>(0x1ed)};
+    int[1] w;
+    for (r in 0..13) {
+        string s = _txt_gen4_runs[r].text;
+        int64 n = strlen(s);
+        int code = _txt_gen4_runs[r].first;
+        for (int64 i = 0; i < n; i += (int64)w[0]) {
+            m.chars[code] = _txt_utf8_at((*uint8)s, i, n, &w[0]);
+            code++;
+        }
+    }
+    return m;
 }
 
 // Reads a character table file (as nds_charmap_read) from path; Err when the file cannot
@@ -251,9 +295,9 @@ void _txt_parse(NdsText* t, *int w, int64 n) {
                 if (c == 0xE000) {
                     it.kind = NDS_TEXT_NEWLINE;
                 } else if (c == 0x25BC) {
-                    it.kind = NDS_TEXT_SCROLL;
-                } else if (c == 0x25BD) {
                     it.kind = NDS_TEXT_CLEAR;
+                } else if (c == 0x25BD) {
+                    it.kind = NDS_TEXT_SCROLL;
                 } else if (t.map != null && c > 0 && c < t.map.count && t.map.chars[c] != 0) {
                     it.value = t.map.chars[c];
                 } else {
@@ -447,15 +491,15 @@ void _txt_int(Bytes* b, int v) {
 // whoever shows the text, the pen's x and y, centered or right-aligned text, the color
 // and the size.
 string _txt_gen4_name(int cmd) {
-    if (cmd == 0x0200) return "icono";
-    if (cmd == 0x0201) return "pausa";
-    if (cmd == 0x0202) return "aviso";
+    if (cmd == 0x0200) return "icon";
+    if (cmd == 0x0201) return "pause";
+    if (cmd == 0x0202) return "notice";
     if (cmd == 0x0203) return "x";
     if (cmd == 0x0204) return "y";
-    if (cmd == 0x0205) return "centrar";
-    if (cmd == 0x0206) return "derecha";
+    if (cmd == 0x0205) return "center";
+    if (cmd == 0x0206) return "right";
     if (cmd == 0xFF00) return "color";
-    if (cmd == 0xFF01) return "tamaño";
+    if (cmd == 0xFF01) return "size";
     return null;
 }
 
@@ -466,12 +510,12 @@ bool _txt_gen4_var(int cmd) {
 }
 
 // Message i as UTF-8, NUL-terminated; free it with free(). Line breaks are
-// written \n, and Gen 4's scroll and clear codes \r and \f (a backslash and
+// written \n, and Gen 4's clear and scroll codes \r and \f (a backslash and
 // a letter). In NDS_TEXT_CONTROLS mode a code with no character is written
 // \xXXXX and a control code in braces, its name and arguments parted by colons,
-// as the Tallgrass tools write it: {color:3}, {pausa:30}, {var:0101:1:0} for a
+// as the Tallgrass tools write it: {color:3}, {pause:30}, {var:0101:1:0} for a
 // stored text (its command, which text it is and a second value) and
-// {orden:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
+// {command:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
 string NdsText_text(NdsText* self, int i, int mode) {
     let b: Bytes;
     b.init(64);
@@ -481,9 +525,9 @@ string NdsText_text(NdsText* self, int i, int mode) {
             _txt_utf8(&b, it.value);
         } else if (it.kind == NDS_TEXT_NEWLINE) {
             _txt_str(&b, "\\n");
-        } else if (it.kind == NDS_TEXT_SCROLL) {
-            _txt_str(&b, "\\r");
         } else if (it.kind == NDS_TEXT_CLEAR) {
+            _txt_str(&b, "\\r");
+        } else if (it.kind == NDS_TEXT_SCROLL) {
             _txt_str(&b, "\\f");
         } else if (mode == NDS_TEXT_CONTROLS && it.kind == NDS_TEXT_UNKNOWN) {
             _txt_str(&b, "\\x");
@@ -494,7 +538,7 @@ string NdsText_text(NdsText* self, int i, int mode) {
             if (name != null) {
                 _txt_str(&b, name);
             } else {
-                _txt_str(&b, self.gen == 4 && _txt_gen4_var(it.value) ? "var:" : "orden:");
+                _txt_str(&b, self.gen == 4 && _txt_gen4_var(it.value) ? "var:" : "command:");
                 _txt_hex(&b, it.value);
             }
             for (a in 0..it.nargs) {

@@ -4,8 +4,7 @@
 //     text_dump [-c] [-m CHARACTERS] FILE...
 //
 // -c writes control codes (without it they are left out); -m reads Gen 4
-// characters through a table (a file of HHHH=c lines), without which they print
-// as \xHHHH codes.
+// characters through another table (a file of HHHH=c lines) than the games'.
 //
 // A line per file "== FILE" comes first. The generation is detected.
 import <io>;
@@ -17,8 +16,7 @@ import <nds/text>;
 
 int mode = NDS_TEXT_PLAIN;
 int first = 1;
-NdsCharmap map;
-*NdsCharmap mp = null;
+NdsCharmap map = nds_charmap_gen4();
 while (first < argc && argv[first][0] == '-') {
     if (strcmp(argv[first], "-c") == 0) {
         mode = NDS_TEXT_CONTROLS;
@@ -29,8 +27,8 @@ while (first < argc && argv[first][0] == '-') {
             printf("error: %s: %s\n", argv[first + 1], m.error);
             return 1;
         }
+        map.free();
         map = m.value;
-        mp = &map;
         first += 2;
     } else {
         break;
@@ -45,7 +43,7 @@ for (int a = first; a < argc; a++) {
         bad++;
         continue;
     }
-    Result<NdsText, string> r = nds_text_read(d.value.data, d.value.len, mp);
+    Result<NdsText, string> r = nds_text_read(d.value.data, d.value.len, &map);
     if (!r.ok) {
         printf("error: %s\n", r.error);
         bad++;
@@ -60,4 +58,5 @@ for (int a = first; a < argc; a++) {
     }
     free((*void)d.value.data);
 }
+map.free();
 return bad > 0 ? 1 : 0;
