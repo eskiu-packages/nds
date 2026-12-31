@@ -1778,8 +1778,8 @@ def gen_anims3d():
 # SPL particles
 
 def gen_spl(engine):
-    """test.spa: two resources (one with every optional block and field, one bare) and
-    two textures. With --engine (the Tallgrass engine), its `--spa-to-json` writes the
+    """test.spa: two resources (one with every optional block, one bare) and
+    three textures, the last with the texels of the first. With --engine (the Tallgrass engine), its `--spa-to-json` writes the
     expected JSON."""
     def emitter(flags, vals):
         r = bytearray(88)
@@ -1797,31 +1797,34 @@ def gen_spl(engine):
                               (80, "h", -4096), (82, "h", 4096)])
     scale = u16(4872) + u16(2802) + u16(1340) + bytes([20, 200, 1, 0, 0, 0])
     color = u16(32767) + u16(28401) + bytes([34, 128, 204, 0, 5, 0, 0, 0])
-    alpha = u16(31 | 25 << 5 | 1 << 10) + bytes([104, 1, 26, 128, 0, 0])
-    texanim = bytes([0, 1, 1, 0, 0, 0, 0, 0, 2, 64, 2, 0])
-    child = (u16(1 | 2 | 4 | 1 << 3 | 0x20 | 0x40 | 1 << 7 | 1 << 9 | 1 << 11) + u16(-365 & 0xFFFF) + u16(731) + u16(16)
+    opacity = u16(31 | 25 << 5 | 1 << 10) + bytes([104, 1, 26, 128, 0, 0])
+    textures = bytes([0, 1, 1, 0, 0, 0, 0, 0, 2, 64, 2, 0])
+    children = (u16(1 | 2 | 4 | 1 << 3 | 0x20 | 0x40 | 1 << 7 | 1 << 9 | 1 << 11) + u16(-365 & 0xFFFF) + u16(731) + u16(16)
              + bytes([153, 52]) + u16(13311) + bytes([3, 31, 2, 1, 1 | 1 << 2 | 1 << 5, 0, 0, 0]))
-    fields = (u16(0) + u16(-122 & 0xFFFF) + u16(0) + u16(0)                       # gravity
-              + u16(61) + u16(0) + u16(183) + u16(3)                               # random
-              + u32(-2048 & 0xFFFFFFFF) + u32(3807) + u32(0) + u16(274) + u16(0)   # magnet
-              + u16(6456) + u16(1)                                                 # spin
-              + u32(-47964 & 0xFFFFFFFF) + u16(1638) + bytes([1 | 4, 0])           # collision
-              + u32(40960) + u32(0) + u32(0) + u16(365) + u16(0))                  # convergence
-    r0 = e0 + scale + color + alpha + texanim + child + fields
+    forces = (u16(0) + u16(-122 & 0xFFFF) + u16(0) + u16(0)                       # constant push
+              + u16(61) + u16(0) + u16(183) + u16(3)                               # random push
+              + u32(-2048 & 0xFFFFFFFF) + u32(3807) + u32(0) + u16(274) + u16(0)   # pull
+              + u16(6456) + u16(1)                                                 # orbit
+              + u32(-47964 & 0xFFFFFFFF) + u16(1638) + bytes([1 | 4, 0])           # floor
+              + u32(40960) + u32(0) + u32(0) + u16(365) + u16(0))                  # approach
+    r0 = e0 + scale + color + opacity + textures + children + forces
     r1 = emitter(1 << 14, [(16, "i", 4096), (44, "i", 4096), (48, "H", 4096), (62, "H", 10), (68, "B", 1), (69, "B", 31)])
     res = r0 + r1
     rnd = random.Random(23)
 
-    def tex(fmt, w, h, color0, data, pal):
+    def tex(fmt, w, h, color0, data, pal, share=None):
         p = fmt | (int(math.log2(w)) - 3) << 4 | (int(math.log2(h)) - 3) << 8 | (1 << 12 if fmt == 6 else 0) | (1 << 16 if color0 else 0)
+        if share is not None:
+            p |= 1 << 17 | share << 18
         pal_b = b"".join(u16(c) for c in pal)
         total = 0x20 + len(data) + len(pal_b)
         return (b" TPS" + u32(p) + u32(len(data)) + u32(0x20 + len(data)) + u32(len(pal_b)) + u32(0x20 + len(data) + len(pal_b))
                 + u32(0) + u32(total) + data + pal_b)
     t0 = tex(6, 8, 8, True, bytes(rnd.randrange(256) for _ in range(64)), [rnd.randrange(0x8000) for _ in range(8)])
     t1 = tex(2, 8, 8, True, bytes(rnd.randrange(256) for _ in range(16)), [rnd.randrange(0x8000) for _ in range(4)])
-    texs = t0 + t1
-    head = b" APS12_1" + u16(2) + u16(2) + u32(0) + u32(len(res)) + u32(len(texs)) + u32(0x20 + len(res)) + u32(0)
+    t2 = tex(6, 8, 8, True, b"", [rnd.randrange(0x8000) for _ in range(8)], share=0)
+    texs = t0 + t1 + t2
+    head = b" APS12_1" + u16(2) + u16(3) + u32(0) + u32(len(res)) + u32(len(texs)) + u32(0x20 + len(res)) + u32(0)
     write("test.spa", head + res + texs)
     if engine:
         import shutil
@@ -1830,7 +1833,7 @@ def gen_spl(engine):
         shutil.copy(os.path.join(DATA, "test.spa"), tmp)
         subprocess.run([engine, "--spa-to-json", tmp, os.path.join(tmp, "out")], check=True, stdout=subprocess.DEVNULL)
         shutil.copy(os.path.join(tmp, "out", "test.json"), os.path.join(DATA, "spl.json"))
-        for k in range(2):
+        for k in range(3):
             w, h, px = png_rgba(open(os.path.join(tmp, "out", f"test_{k}.png"), "rb").read())
             write(f"spl_{k}.rgba", struct.pack("<II", w, h) + px)
         shutil.rmtree(tmp)

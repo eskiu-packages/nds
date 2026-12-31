@@ -1,1 +1,213 @@
-{"format":"tallgrass-spl-1","resources":[{"alphaAnim":{"end":1,"flick":104,"inFrame":26,"loop":true,"mid":25,"outFrame":128,"start":31},"child":{"affectedByFields":true,"alphaAnim":true,"color":13311,"drawType":1,"endScale":731,"followEmitter":true,"genCount":3,"genInterval":2,"genStart":31,"initVelocityRandom":-365,"life":16,"polygonBasePlane":1,"polygonRotationAxis":1,"reverseT":true,"rotationType":1,"scaleAnim":true,"scaleRatio":52,"texture":1,"textureRepeatS":1,"textureRepeatT":1,"useChildColor":true,"velocityRatio":153},"colorAnim":{"end":28401,"inFrame":34,"interpolation":true,"outFrame":204,"peakFrame":128,"random":true,"start":32767},"emitter":{"airResistance":128,"aspect":4096,"axis":[4096,-4096,0],"baseAlpha":29,"baseScale":2436,"circleAxis":"x","color":32557,"directionalPolygonCenter":true,"directionalScale":655,"drawChildFirst":true,"drawType":"directionalBillboard","emitShape":"cylinderSurface","emitterLife":210,"followEmitter":true,"genCount":8192,"genInterval":2,"initVelocityAlongAxis":3274,"initVelocityFromPosition":685,"initialRotation":12181,"length":10354,"loopFrame":4,"offsetMode":2,"offsetX":-4096,"offsetY":4096,"particleLife":28,"polygonBasePlane":1,"polygonRotationAxis":1,"position":[-27104,4096,0],"radius":10659,"randomBaseScale":78,"randomInitVelocity":51,"randomInitialRotation":true,"randomParticleLife":3,"reverseS":true,"rotationAnim":true,"rotationMax":609,"rotationMin":-853,"scaleAnimDirection":2,"selfDestroy":true,"startFrame":30,"texture":1,"textureRepeatS":1,"textureRepeatT":1},"fields":[{"mag":[0,-122,0],"type":"gravity"},{"intvl":3,"mag":[61,0,183],"type":"random"},{"mag":274,"pos":[-2048,3807,0],"type":"magnet"},{"axisType":1,"radian":6456,"type":"spin"},{"coeffBounce":1638,"eventType":1,"global":true,"type":"collision","y":-47964},{"pos":[40960,0,0],"ratio":365,"type":"convergence"}],"scaleAnim":{"end":1340,"inFrame":20,"loop":true,"mid":2802,"outFrame":200,"start":4872},"textureAnim":{"count":2,"frameStep":64,"loop":true,"textures":[0,1,1,0,0,0,0,0]}},{"emitter":{"aspect":4096,"baseAlpha":31,"baseScale":4096,"circleAxis":"z","drawType":"billboard","emitShape":"point","genCount":4096,"genInterval":1,"particleLife":10,"selfDestroy":true}}],"textures":[{"dsFormat":6,"flipS":false,"flipT":false,"height":8,"image":"test_0.png","repeatS":true,"repeatT":false,"width":8},{"dsFormat":2,"flipS":false,"flipT":false,"height":8,"image":"test_1.png","repeatS":false,"repeatT":false,"width":8}]}
+{
+ "format": "tallgrass-spl-2",
+ "resources": [
+  {
+   "animatedSides": "height",
+   "approach": {
+    "point": [
+     40960,
+     0,
+     0
+    ],
+    "strength": 365
+   },
+   "burstInterval": 2,
+   "children": {
+    "angle": "copy",
+    "color": 13311,
+    "draw": "facingAlongMotion",
+    "endScale": 731,
+    "fades": true,
+    "feelsForces": true,
+    "followEmitter": true,
+    "horizontal": true,
+    "inheritedScale": 52,
+    "inheritedSpeed": 153,
+    "interval": 2,
+    "life": 16,
+    "ownColor": true,
+    "perBurst": 3,
+    "randomSpeed": -365,
+    "scales": true,
+    "startAt": 31,
+    "texture": 1,
+    "textureMirror": [
+     false,
+     true
+    ],
+    "textureRepeat": [
+     1,
+     1
+    ],
+    "turnAxis": "diagonal"
+   },
+   "childrenFirst": true,
+   "color": 32557,
+   "colorChange": {
+    "blended": true,
+    "end": 28401,
+    "endFrom": 204,
+    "mainAt": 128,
+    "randomPick": true,
+    "start": 32767,
+    "startUntil": 34
+   },
+   "constantPush": {
+    "acceleration": [
+     0,
+     -122,
+     0
+    ]
+   },
+   "direction": [
+    4096,
+    -4096,
+    0
+   ],
+   "directionSpeed": 3274,
+   "draw": "facingAlongMotion",
+   "emitterLife": 210,
+   "floor": {
+    "bounce": 1638,
+    "height": -47964,
+    "onHit": "bounce"
+   },
+   "followEmitter": true,
+   "horizontal": true,
+   "length": 10354,
+   "lifeVariation": 3,
+   "loopFrames": 4,
+   "opacity": 29,
+   "opacityChange": {
+    "end": 1,
+    "enterUntil": 26,
+    "exitFrom": 128,
+    "flicker": 104,
+    "looped": true,
+    "middle": 25,
+    "start": 31
+   },
+   "orbit": {
+    "angle": 6456,
+    "axis": "y"
+   },
+   "orientByPosition": true,
+   "outwardSpeed": 685,
+   "particleLife": 28,
+   "particlesPerBurst": 8192,
+   "position": [
+    -27104,
+    4096,
+    0
+   ],
+   "pull": {
+    "point": [
+     -2048,
+     3807,
+     0
+    ],
+    "strength": 274
+   },
+   "quadOffset": [
+    -4096,
+    4096
+   ],
+   "radius": 10659,
+   "randomPush": {
+    "amplitude": [
+     61,
+     0,
+     183
+    ],
+    "interval": 3
+   },
+   "randomStartAngle": true,
+   "removeWhenDone": true,
+   "scale": 2436,
+   "scaleChange": {
+    "end": 1340,
+    "enterUntil": 20,
+    "exitFrom": 200,
+    "looped": true,
+    "middle": 2802,
+    "start": 4872
+   },
+   "scaleVariation": 78,
+   "shape": "cylinderSurface",
+   "shapeAxis": "x",
+   "sideStretch": 655,
+   "speedRetention": 128,
+   "speedVariation": 51,
+   "spinMax": 609,
+   "spinMin": -853,
+   "spins": true,
+   "startAngle": 12181,
+   "startDelay": 30,
+   "texture": 1,
+   "textureChange": {
+    "looped": true,
+    "step": 64,
+    "textures": [
+     0,
+     1
+    ]
+   },
+   "textureMirror": [
+    true,
+    false
+   ],
+   "textureRepeat": [
+    1,
+    1
+   ],
+   "turnAxis": "diagonal",
+   "widthRatio": 4096
+  },
+  {
+   "animatedSides": "both",
+   "burstInterval": 1,
+   "draw": "facing",
+   "opacity": 31,
+   "particleLife": 10,
+   "particlesPerBurst": 4096,
+   "removeWhenDone": true,
+   "scale": 4096,
+   "shape": "point",
+   "shapeAxis": "z",
+   "turnAxis": "y",
+   "widthRatio": 4096
+  }
+ ],
+ "textures": [
+  {
+   "dsFormat": 6,
+   "flipS": false,
+   "flipT": false,
+   "height": 8,
+   "image": "test_0.png",
+   "repeatS": true,
+   "repeatT": false,
+   "width": 8
+  },
+  {
+   "dsFormat": 2,
+   "flipS": false,
+   "flipT": false,
+   "height": 8,
+   "image": "test_1.png",
+   "repeatS": false,
+   "repeatT": false,
+   "width": 8
+  },
+  {
+   "dsFormat": 6,
+   "flipS": false,
+   "flipT": false,
+   "height": 8,
+   "image": "test_2.png",
+   "repeatS": true,
+   "repeatT": false,
+   "width": 8
+  }
+ ]
+}
