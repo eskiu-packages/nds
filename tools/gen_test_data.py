@@ -1254,17 +1254,15 @@ def gen_anims():
 # Text: Gen 4 and Gen 5 message files
 
 def gen4_codes():
-    """A character table of our own for the Gen 4 tests (the games' table is not part of
-    the package), written as charmap_test.txt in the pret projects' charmap.txt format:
+    """A character table of our own for the Gen 4 tests, written as charmap_test.txt:
     printable ASCII and a few accented characters at codes from 0x0100 (below 0x1FF, so
-    the 9-bit form holds them), a comment, a line mapping a code to two characters
-    (skipped by the reader) and function codes after the marker line (not read).
-    Character to code."""
+    the 9-bit form holds them), and three lines the reader skips: a comment, a code with
+    two characters and a code past the last character. Character to code."""
     chars = [chr(c) for c in range(0x20, 0x7F)] + list("¿¡éíóúÉñ★")
     table = {ch: 0x0100 + k for k, ch in enumerate(chars)}
     lines = ["// Test character table for tests/text.esk (codes chosen by gen_test_data.py)."]
     lines += [f"{code:04X}={ch}" for ch, code in table.items()]
-    lines += ["0300=ab", "// Function codes", "E000=\\n", "25BC=\\r"]
+    lines += ["0300=ab", "E000=n"]
     with open(os.path.join(DATA, "charmap_test.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return table

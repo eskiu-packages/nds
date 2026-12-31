@@ -53,12 +53,12 @@ Result<int, string> run() {
     check(t.gen == 4 && t.count == 7, "Gen 4 message count");
     check(text_is(&t, 0, NDS_TEXT_CONTROLS, "Hello, world!"), "a plain message");
     check(text_is(&t, 1, NDS_TEXT_PLAIN, "A\\nB\\rC\\fD"), "line break, scroll and clear");
-    check(text_is(&t, 2, NDS_TEXT_CONTROLS, "Hi {STRVAR_1 1, 2, 0} and {COLOR 3}Pokémon!"), "control codes");
+    check(text_is(&t, 2, NDS_TEXT_CONTROLS, "Hi {var:0101:2:0} and {color:3}Pokémon!"), "control codes");
     check(text_is(&t, 2, NDS_TEXT_PLAIN, "Hi  and Pokémon!"), "control codes left out");
     check(text_is(&t, 3, NDS_TEXT_CONTROLS, "Richi") && t.msgs[3].compressed && !t.msgs[0].compressed, "the 9-bit form");
     check(text_is(&t, 4, NDS_TEXT_CONTROLS, "x\\x0DFFy") && text_is(&t, 4, NDS_TEXT_PLAIN, "xy"), "an unknown code");
     check(text_is(&t, 5, NDS_TEXT_CONTROLS, "") && t.items(5) == 0, "an empty message");
-    check(text_is(&t, 6, NDS_TEXT_CONTROLS, "{YESNO}¿Sí?{CMD_1234 7}"), "commands without and with a name");
+    check(text_is(&t, 6, NDS_TEXT_CONTROLS, "{icono}¿Sí?{orden:1234:7}"), "commands without and with a name");
     // the tagged items
     NdsTextItem* it = t.item(2, 3);
     check(it.kind == NDS_TEXT_CONTROL && it.value == 0x0101 && it.nargs == 2 && t.arg(it, 0) == 2 && t.arg(it, 1) == 0 && t.arg(it, 2) == 0, "a control item");
@@ -73,7 +73,7 @@ Result<int, string> run() {
     defer u.free();
     check(u.gen == 5 && u.count == 6 && u.blocks == 2 && u.entries == 3, "Gen 5 blocks and entries");
     check(text_is(&u, 0, NDS_TEXT_CONTROLS, "Bonjour\\nle monde"), "a Gen 5 line break");
-    check(text_is(&u, 1, NDS_TEXT_CONTROLS, "Ciao {CMD_BD02 1, 5}!"), "a Gen 5 control code");
+    check(text_is(&u, 1, NDS_TEXT_CONTROLS, "Ciao {orden:BD02:1:5}!"), "a Gen 5 control code");
     check(text_is(&u, 2, NDS_TEXT_CONTROLS, "Jordi") && u.msgs[2].compressed, "the Gen 5 9-bit form");
     check(text_is(&u, 3, NDS_TEXT_CONTROLS, "Ünïcödé ★"), "Unicode characters");
     check(text_is(&u, 4, NDS_TEXT_CONTROLS, "") && text_is(&u, 5, NDS_TEXT_PLAIN, "end"), "the second block");

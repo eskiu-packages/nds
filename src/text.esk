@@ -2,7 +2,7 @@
 // msgdata NARC of Diamond, Pearl, Platinum, HeartGold and SoulSilver; the
 // a/0/0/2 and a/0/0/3 NARCs of Black, White and their sequels).
 //
-//     NdsCharmap map = nds_charmap_load("charmap.txt")?;   // Gen 4 only
+//     NdsCharmap map = nds_charmap_load("chars.txt")?;     // Gen 4 only
 //     defer map.free();
 //     NdsText t = gen4_text_read(f.data, f.len, &map)?;
 //     defer t.free();
@@ -82,9 +82,8 @@ struct NdsText {
 }
 
 // The Gen 4 character table: game code k is Unicode code point chars[k] (0:
-// none). The games' own table is not part of this package (no public source
-// for it carries a license); a caller loads one, such as the charmap.txt of
-// the pret decompilation projects, with nds_charmap_load or nds_charmap_read.
+// none). The package ships none; a caller loads its own with nds_charmap_load
+// or nds_charmap_read.
 struct NdsCharmap {
     int count;
     *int chars;
@@ -119,12 +118,10 @@ int _txt_hexval(int c) {
     return -1;
 }
 
-// A character table in the pret projects' charmap.txt format: one line
-// "HHHH=c" per code (four hex digits, then one character in UTF-8), comment
-// lines starting with //, and the function codes after a line starting with
-// "// Function codes", which are not characters and are not read. Lines that
-// map a code to more than one character are skipped, as are codes from 0x0E00
-// up (the line break, the page codes and the controls are read by the parser).
+// A character table as text: one line "HHHH=c" per code (four hex digits, then
+// one character in UTF-8). Any other line is skipped, such as a comment or a
+// code with more than one character, as are codes from 0x0E00 up (the line
+// break, the page codes and the controls are read by the parser).
 Result<NdsCharmap, string> nds_charmap_read(*uint8 data, int64 len) {
     int limit = 0x0E00;
     *int chars = alloc<int>((int64)limit);
@@ -138,8 +135,7 @@ Result<NdsCharmap, string> nds_charmap_read(*uint8 data, int64 len) {
         if (end > i && data[end - 1] == (uint8)13) end--;
         int64 s = i;
         while (s < end && (data[s] == (uint8)32 || data[s] == (uint8)9)) s++;
-        if (end - s >= 16 && memcmp((*void)(data + s), (*void)"// Function codes", 16) == 0) break;
-        if (end - s >= 6 && data[s + 4] == (uint8)61 && !(data[s] == (uint8)47 && data[s + 1] == (uint8)47)) {
+        if (end - s >= 6 && data[s + 4] == (uint8)61) {
             int code = 0;
             for (k in 0..4) {
                 int h = _txt_hexval((int)data[s + (int64)k]);
@@ -447,39 +443,35 @@ void _txt_int(Bytes* b, int v) {
     }
 }
 
-// The name of a Gen 4 control command as the pret projects spell it, or
-// null. Text variables (groups 0x01, 0x03, 0x04, 0x34) carry their kind in
-// the low byte, written as the first value.
-string _txt_gen4_name(int cmd, *bool group) {
-    *group = false;
-    if (cmd == 0x0200) return "YESNO";
-    if (cmd == 0x0201) return "PAUSE";
-    if (cmd == 0x0202) return "WAIT";
-    if (cmd == 0x0203) return "CURSOR_X";
-    if (cmd == 0x0204) return "CURSOR_Y";
-    if (cmd == 0x0205) return "ALN_CENTER";
-    if (cmd == 0x0206) return "ALN_RIGHT";
-    if (cmd == 0x0207) return "UNK_207";
-    if (cmd == 0x0208) return "UNK_208";
-    if (cmd == 0xFF00) return "COLOR";
-    if (cmd == 0xFF01) return "SIZE";
-    if (cmd == 0xFF02) return "UNK_FF02";
-    *group = true;
-    int hi = cmd >> 8;
-    if (hi == 0x01) return "STRVAR_1";
-    if (hi == 0x03) return "STRVAR_3";
-    if (hi == 0x04) return "STRVAR_4";
-    if (hi == 0x34) return "STRVAR_34";
-    *group = false;
+// The name of a Gen 4 control command, or null: an icon, a pause in frames, a value for
+// whoever shows the text, the pen's x and y, centered or right-aligned text, the color
+// and the size.
+string _txt_gen4_name(int cmd) {
+    if (cmd == 0x0200) return "icono";
+    if (cmd == 0x0201) return "pausa";
+    if (cmd == 0x0202) return "aviso";
+    if (cmd == 0x0203) return "x";
+    if (cmd == 0x0204) return "y";
+    if (cmd == 0x0205) return "centrar";
+    if (cmd == 0x0206) return "derecha";
+    if (cmd == 0xFF00) return "color";
+    if (cmd == 0xFF01) return "tamaño";
     return null;
+}
+
+// Whether a Gen 4 command inserts a stored text; its low byte says what the text is.
+bool _txt_gen4_var(int cmd) {
+    int family = cmd >> 8;
+    return family == 0x01 || family == 0x03 || family == 0x04 || family == 0x05 || family == 0x06 || family == 0x34;
 }
 
 // Message i as UTF-8, NUL-terminated; free it with free(). Line breaks are
 // written \n, and Gen 4's scroll and clear codes \r and \f (a backslash and
-// a letter). In NDS_TEXT_CONTROLS mode a control code is written in braces,
-// its name and arguments ({STRVAR_1 1, 0, 0}, {COLOR 1}, or {CMD_XXXX ...}
-// for a command with no known name) and a code with no character as \xXXXX;
-// NDS_TEXT_PLAIN leaves both out.
+// a letter). In NDS_TEXT_CONTROLS mode a code with no character is written
+// \xXXXX and a control code in braces, its name and arguments parted by colons,
+// as the Tallgrass tools write it: {color:3}, {pausa:30}, {var:0101:1:0} for a
+// stored text (its command, which text it is and a second value) and
+// {orden:1234:7} for any other command. NDS_TEXT_PLAIN leaves both out.
 string NdsText_text(NdsText* self, int i, int mode) {
     let b: Bytes;
     b.init(64);
@@ -497,25 +489,17 @@ string NdsText_text(NdsText* self, int i, int mode) {
             _txt_str(&b, "\\x");
             _txt_hex(&b, it.value);
         } else if (mode == NDS_TEXT_CONTROLS && it.kind == NDS_TEXT_CONTROL) {
-            bool group = false;
-            string name = self.gen == 4 ? _txt_gen4_name(it.value, &group) : null;
+            string name = self.gen == 4 ? _txt_gen4_name(it.value) : null;
             b.push((uint8)'{');
             if (name != null) {
                 _txt_str(&b, name);
             } else {
-                _txt_str(&b, "CMD_");
+                _txt_str(&b, self.gen == 4 && _txt_gen4_var(it.value) ? "var:" : "orden:");
                 _txt_hex(&b, it.value);
             }
-            int n = 0;
-            if (group) {
-                b.push((uint8)' ');
-                _txt_int(&b, it.value & 0xFF);
-                n++;
-            }
             for (a in 0..it.nargs) {
-                _txt_str(&b, n == 0 ? " " : ", ");
+                b.push((uint8)':');
                 _txt_int(&b, self.args.data[it.arg + a]);
-                n++;
             }
             b.push((uint8)'}');
         }

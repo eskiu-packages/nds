@@ -1,11 +1,11 @@
 // Prints the messages of Gen 4 or Gen 5 message files, one "INDEX TEXT" line
 // each, for tools/compare_text.py:
 //
-//     text_dump [-c] [-m CHARMAP] FILE...
+//     text_dump [-c] [-m CHARACTERS] FILE...
 //
-// -c writes control codes (without it they are left out, as tools/nds/text4.py
-// does); -m reads Gen 4 characters through a charmap.txt (the pret projects'
-// format), without which they print as \xHHHH codes.
+// -c writes control codes (without it they are left out); -m reads Gen 4
+// characters through a table (a file of HHHH=c lines), without which they print
+// as \xHHHH codes.
 //
 // A line per file "== FILE" comes first. The generation is detected.
 import <io>;
